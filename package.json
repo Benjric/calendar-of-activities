@@ -15,7 +15,9 @@
     "db:reset": "prisma migrate reset",
     "verify": "tsx scripts/verify-domain.ts",
     "mail:test": "tsx scripts/send-test-email.ts",
-    "verify:registration": "tsx scripts/verify-registration.ts"
+    "verify:registration": "tsx scripts/verify-registration.ts",
+    "vercel-build": "prisma migrate deploy --config prisma7.config.ts && next build",
+    "db:deploy": "prisma migrate deploy --config prisma7.config.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
