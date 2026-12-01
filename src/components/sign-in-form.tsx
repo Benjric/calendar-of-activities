@@ -1,22 +1,32 @@
 "use client";
 
 import { signIn } from "next-auth/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
+export function SignInForm({
+  callbackUrl,
+  initialEmail = "",
+}: {
+  callbackUrl: string;
+  initialEmail?: string;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /* Set when the password was right but the emailed code was never entered. */
+  const [unverified, setUnverified] = useState(false);
   /* Re-keys the alert, so a second failed attempt shakes it again. */
   const [attempt, setAttempt] = useState(0);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setUnverified(false);
 
     startTransition(async () => {
       const res = await signIn("credentials", {
@@ -24,6 +34,13 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
         password,
         redirect: false,
       });
+
+      if (res?.code === "email_not_verified") {
+        setUnverified(true);
+        setError("Your email isn't verified yet. Enter the code we emailed you to finish registering.");
+        setAttempt((n) => n + 1);
+        return;
+      }
 
       if (res?.error) {
         // Deliberately not "no such account" vs "wrong password" — that
@@ -46,6 +63,17 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
           className="anim-alert rounded-[10px] border border-[var(--conflict-border)] bg-[var(--conflict-bg)] px-3.5 py-3 text-[15px] text-[var(--conflict-text)]"
         >
           {error}
+          {unverified && (
+            <>
+              {" "}
+              <Link
+                href={`/register?step=verify&email=${encodeURIComponent(email.trim().toLowerCase())}`}
+                className="font-semibold underline underline-offset-2"
+              >
+                Verify my email
+              </Link>
+            </>
+          )}
         </p>
       )}
 

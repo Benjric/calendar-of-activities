@@ -11,7 +11,7 @@ import type { NextRequest } from "next/server";
  * where the database is readable.
  */
 
-const PUBLIC_PREFIXES = ["/sign-in", "/api/auth"];
+const PUBLIC_PREFIXES = ["/sign-in", "/register", "/api/auth"];
 
 /** The landing page, matched exactly so it does not open up every route. */
 const PUBLIC_EXACT = ["/"];

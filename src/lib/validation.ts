@@ -173,3 +173,31 @@ export const setAccountActiveSchema = z.object({
   userId: z.string().min(1),
   isActive: z.boolean(),
 });
+
+/**
+ * Self-registration. No role field: whoever registers gets the default
+ * (Viewer), and only an Administrator can raise it.
+ */
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(2, "Enter your full name"),
+    email: accountEmail,
+    password: accountPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match",
+  });
+
+export const verifyCodeSchema = z.object({
+  email: accountEmail,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code"),
+});
+
+export const resendCodeSchema = z.object({
+  email: accountEmail,
+});

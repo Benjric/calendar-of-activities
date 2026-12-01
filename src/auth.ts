@@ -1,5 +1,5 @@
 import { compare } from "bcryptjs";
-import NextAuth, { type DefaultSession } from "next-auth";
+import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 
 import { prisma } from "@/lib/db";
@@ -9,7 +9,9 @@ import type { UserRole } from "@/generated/prisma/enums";
  * Authentication.
  *
  * Email + password, because a field office needs accounts it can create and
- * reset itself without depending on an external identity provider.
+ * reset itself without depending on an external identity provider. Accounts
+ * come from an Administrator (verified on creation) or from self-registration
+ * at /register, which must confirm an emailed code before sign-in works.
  *
  * The JWT strategy is required for the Credentials provider, so the role rides
  * in the token. It is refreshed from the database on every request, otherwise
@@ -24,6 +26,15 @@ declare module "next-auth" {
       divisionId: string | null;
     } & DefaultSession["user"];
   }
+}
+
+/**
+ * A self-registered account that has not entered its emailed code yet. The
+ * `code` reaches the client as `signIn(...).code`, so the sign-in form can
+ * point the person at the verify step instead of a generic failure.
+ */
+class EmailNotVerified extends CredentialsSignin {
+  code = "email_not_verified";
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -49,6 +60,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const valid = await compare(password, user.passwordHash);
         if (!valid) return null;
+
+        // Only reached with the right password, so saying "verify first"
+        // reveals nothing to someone guessing addresses.
+        if (!user.emailVerified) throw new EmailNotVerified();
 
         return {
           id: user.id,

@@ -329,12 +329,13 @@ async function main() {
     const passwordHash = await hash(acc.password, 10);
     await prisma.user.upsert({
       where: { email: acc.email },
-      update: { name: acc.name, role: acc.role, passwordHash, isActive: true },
+      update: { name: acc.name, role: acc.role, passwordHash, isActive: true, emailVerified: new Date() },
       create: {
         email: acc.email,
         name: acc.name,
         role: acc.role,
         passwordHash,
+        emailVerified: new Date(),
         personId: acc.person ? people.get(acc.person) : undefined,
       },
     });

@@ -112,6 +112,8 @@ export async function createAccount(raw: unknown): Promise<AccountActionResult> 
           personId: personId ?? null,
           passwordHash: await hash(password, BCRYPT_ROUNDS),
           isActive: true,
+          // The Administrator vouches for the address; no emailed code needed.
+          emailVerified: new Date(),
         },
         select: { id: true },
       });
