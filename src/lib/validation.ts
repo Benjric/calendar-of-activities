@@ -126,6 +126,24 @@ const financialTargetField = optionalDecimal.refine(
   `The financial target can be at most ₱${MAX_FINANCIAL_TARGET_LABEL}`,
 );
 
+/**
+ * Accomplishments take the same office limits as targets. They may exceed
+ * their own target (that is a Gain), but not the limit itself: more people
+ * than any activity may hold, or more money than any target may set, is a
+ * typo, not an achievement.
+ */
+const physicalAccomplishmentField = optionalDecimal
+  .refine((v) => v === undefined || /^\d+$/.test(v), "Enter a whole number of people")
+  .refine(
+    (v) => v === undefined || Number(v) <= MAX_PARTICIPANTS,
+    "No more than 1,000 people",
+  );
+
+const financialAccomplishmentField = optionalDecimal.refine(
+  (v) => v === undefined || Number(v) <= MAX_FINANCIAL_TARGET,
+  `The financial accomplishment can be at most ₱${MAX_FINANCIAL_TARGET_LABEL}`,
+);
+
 function firstError(schema: z.ZodType, value: string): string | undefined {
   const r = schema.safeParse(value);
   return r.success ? undefined : r.error.issues[0]?.message;
@@ -279,9 +297,9 @@ export type BookingInput = z.infer<typeof bookingSchema>;
 export const conductedSchema = z.object({
   activityId: idString,
   physicalTarget: optionalDecimal,
-  physicalAccomplishment: optionalDecimal,
+  physicalAccomplishment: physicalAccomplishmentField,
   financialTarget: financialTargetField,
-  financialAccomplishment: optionalDecimal,
+  financialAccomplishment: financialAccomplishmentField,
   physicalNotablePractice: freeTextMax(LIMITS.narrative),
   physicalJustification: freeTextMax(LIMITS.narrative),
   financialNotablePractice: freeTextMax(LIMITS.narrative),

@@ -366,12 +366,13 @@ function Dimension(props: {
         </label>
         <label className="block">
           <span className="mb-1 block text-[12px] text-muted-foreground">
-            Accomplishment{props.money && " (₱)"}
+            Accomplishment{props.money && ` (₱, up to ${MAX_FINANCIAL_TARGET_LABEL})`}
+            {props.peopleCap !== undefined && " (people, up to 1,000)"}
           </span>
           <AmountInput
             value={props.accomplishment}
             onValueChange={props.onAccomplishment}
-            max={MAX_AMOUNT}
+            max={props.money ? MAX_FINANCIAL_TARGET : props.peopleCap !== undefined ? MAX_PARTICIPANTS : MAX_AMOUNT}
             decimals={props.peopleCap !== undefined ? 0 : 2}
             className="field-input tabular-nums"
             aria-invalid={props.errorAccomplishment ? true : undefined}
