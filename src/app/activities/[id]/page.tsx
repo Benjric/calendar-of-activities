@@ -232,6 +232,7 @@ export default async function ActivityPage({
               <StatusActions
                 activityId={activity.id}
                 status={activity.status}
+                participantCount={activity.participantCount}
                 initial={{
                   physicalTarget: str(activity.physicalTarget),
                   physicalAccomplishment: str(activity.physicalAccomplishment),

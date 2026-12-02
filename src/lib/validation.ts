@@ -57,6 +57,32 @@ function firstError(schema: z.ZodType, value: string): string | undefined {
 export const decimalError = (value: string) => firstError(optionalDecimal, value);
 export const financialTargetError = (value: string) => firstError(financialTargetField, value);
 
+/**
+ * The physical target counts people, so it is a whole number and cannot
+ * exceed the participants expected. With no head count recorded, the overall
+ * participant limit applies instead.
+ */
+export function physicalTargetError(
+  value: string,
+  participantCount: number | null | undefined,
+): string | undefined {
+  const base = decimalError(value);
+  if (base) return base;
+  const v = value.replace(/[,\s]/g, "");
+  if (v === "") return undefined;
+  if (!/^\d+$/.test(v)) return "Enter a whole number of people";
+  if (participantCount != null) {
+    if (Number(v) > participantCount) {
+      return `Can't be more than the ${participantCount.toLocaleString("en-US")} ${
+        participantCount === 1 ? "participant" : "participants"
+      } expected`;
+    }
+  } else if (Number(v) > MAX_PARTICIPANTS) {
+    return "No more than 1,000 people";
+  }
+  return undefined;
+}
+
 export const bookingSchema = z
   .object({
     title: z.string().trim().min(3, "Give the activity a title"),
@@ -116,7 +142,11 @@ export const bookingSchema = z
   .refine(
     (v) => v.sourceOfFund !== "OTHER" || Boolean(v.sourceOfFundOther),
     { message: "Name the other fund source", path: ["sourceOfFundOther"] },
-  );
+  )
+  .superRefine((v, ctx) => {
+    const message = physicalTargetError(v.physicalTarget ?? "", v.participantCount);
+    if (message) ctx.addIssue({ code: "custom", path: ["physicalTarget"], message });
+  });
 
 export type BookingInput = z.infer<typeof bookingSchema>;
 

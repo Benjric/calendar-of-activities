@@ -15,8 +15,8 @@ import { bookActivity, checkConflicts } from "@/lib/actions";
 import type { ConflictResult } from "@/lib/conflicts";
 import { dayCount, formatDateRange, parseDateInput } from "@/lib/format";
 import {
-  decimalError,
   financialTargetError,
+  physicalTargetError,
   MAX_FINANCIAL_TARGET,
   MAX_PARTICIPANTS,
 } from "@/lib/validation";
@@ -61,6 +61,8 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
   const [endDate, setEndDate] = useState("");
   const [venueName, setVenueName] = useState("");
   const [participantCount, setParticipantCount] = useState("");
+  /** The head count from Step 4, which caps the physical target in Step 6. */
+  const headcount = /^\d+$/.test(participantCount.trim()) ? Number(participantCount) : null;
   const [leadDivisionId, setLeadDivisionId] = useState("");
   const [focalPersonName, setFocalPersonName] = useState("");
   const [type, setType] = useState<"LND" | "NON_LND">("LND");
@@ -139,7 +141,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
         e.participantCount = "No more than 1,000 participants";
     }
     if (n === 6) {
-      const pt = decimalError(physicalTarget);
+      const pt = physicalTargetError(physicalTarget, headcount);
       const ft = financialTargetError(financialTarget);
       if (pt) e.physicalTarget = pt;
       if (ft) e.financialTarget = ft;
@@ -478,8 +480,8 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                 </Field>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Physical target" error={errors.physicalTarget}>
-                    <input type="number" min="0" max="999999999999.99" step="any" value={physicalTarget} onChange={(e) => setPhysicalTarget(e.currentTarget.value)} placeholder="e.g. 100" className="field-input tabular-nums" />
+                  <Field label="Physical target (people)" error={errors.physicalTarget}>
+                    <input type="number" min="0" max={headcount ?? MAX_PARTICIPANTS} step="1" value={physicalTarget} onChange={(e) => setPhysicalTarget(e.currentTarget.value)} placeholder={headcount !== null ? `Up to ${headcount}` : "Up to 1,000"} className="field-input tabular-nums" />
                   </Field>
                   <Field label="Financial target (₱)" error={errors.financialTarget}>
                     <input type="number" min="0" max={MAX_FINANCIAL_TARGET} step="any" value={financialTarget} onChange={(e) => setFinancialTarget(e.currentTarget.value)} placeholder="Up to 1,500,000" className="field-input tabular-nums" />

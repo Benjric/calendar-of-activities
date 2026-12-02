@@ -14,6 +14,7 @@ import {
   bookingSchema,
   conductedSchema,
   dropSchema,
+  physicalTargetError,
   rescheduleSchema,
 } from "@/lib/validation";
 import { resolveOrCreatePerson } from "@/lib/people";
@@ -246,6 +247,17 @@ async function recordConductedAuthorized(
 
   const input = parsed.data;
   const errors: Record<string, string> = {};
+
+  // The physical target counts people, capped at the head count booked.
+  const headcount = await prisma.activity.findUnique({
+    where: { id: input.activityId },
+    select: { participantCount: true },
+  });
+  const targetError = physicalTargetError(
+    input.physicalTarget ?? "",
+    headcount?.participantCount,
+  );
+  if (targetError) errors.physicalTarget = targetError;
 
   const physical = computeVariance(input.physicalTarget, input.physicalAccomplishment);
   const financial = computeVariance(input.financialTarget, input.financialAccomplishment);

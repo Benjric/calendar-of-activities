@@ -11,7 +11,7 @@ import {
   restoreActivity,
 } from "@/lib/actions";
 import type { ConflictResult } from "@/lib/conflicts";
-import { MAX_FINANCIAL_TARGET } from "@/lib/validation";
+import { MAX_FINANCIAL_TARGET, MAX_PARTICIPANTS } from "@/lib/validation";
 import { classify, type VarianceOutcome } from "@/lib/variance";
 
 type Mode = "conducted" | "rescheduled" | "dropped" | null;
@@ -19,6 +19,8 @@ type Mode = "conducted" | "rescheduled" | "dropped" | null;
 interface Props {
   activityId: string;
   status: "PLANNED" | "CONDUCTED" | "RESCHEDULED" | "DROPPED";
+  /** Participants expected; caps the physical target. Null when not recorded. */
+  participantCount: number | null;
   initial: {
     physicalTarget: string;
     physicalAccomplishment: string;
@@ -42,7 +44,7 @@ function previewOutcome(target: string, accomplishment: string): VarianceOutcome
   return classify(Math.round((a - t + Number.EPSILON) * 100) / 100);
 }
 
-export function StatusActions({ activityId, status, initial }: Props) {
+export function StatusActions({ activityId, status, participantCount, initial }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [mode, setMode] = useState<Mode>(null);
@@ -208,6 +210,7 @@ export function StatusActions({ activityId, status, initial }: Props) {
 
             <Dimension
               label="Physical"
+              peopleCap={participantCount ?? MAX_PARTICIPANTS}
               target={form.physicalTarget}
               accomplishment={form.physicalAccomplishment}
               onTarget={(v) => set("physicalTarget", v)}
@@ -311,6 +314,8 @@ export function StatusActions({ activityId, status, initial }: Props) {
 function Dimension(props: {
   label: string;
   money?: boolean;
+  /** For a head-count dimension: the most people the target may name. */
+  peopleCap?: number;
   target: string;
   accomplishment: string;
   onTarget: (v: string) => void;
@@ -339,8 +344,9 @@ function Dimension(props: {
         <label className="block">
           <span className="mb-1 block text-[12px] text-muted-foreground">
             Target{props.money && " (₱, up to 1,500,000)"}
+            {props.peopleCap !== undefined && ` (people, up to ${props.peopleCap.toLocaleString("en-US")})`}
           </span>
-          <input type="number" step="any" min="0" max={props.money ? MAX_FINANCIAL_TARGET : "999999999999.99"} value={props.target} onChange={(e) => props.onTarget(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorTarget ? true : undefined} />
+          <input type="number" step={props.peopleCap !== undefined ? "1" : "any"} min="0" max={props.money ? MAX_FINANCIAL_TARGET : props.peopleCap ?? "999999999999.99"} value={props.target} onChange={(e) => props.onTarget(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorTarget ? true : undefined} />
           {props.errorTarget && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorTarget}</span>}
         </label>
         <label className="block">
