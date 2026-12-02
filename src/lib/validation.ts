@@ -18,13 +18,25 @@ const optionalText = z
   .transform((v) => (v === "" ? undefined : v))
   .optional();
 
+/**
+ * Targets and accomplishments are stored as DECIMAL(14,2): at most 12 digits
+ * before the point and 2 after. Anything larger used to pass this check and
+ * then crash the whole page when Postgres refused it, so the limit is enforced
+ * here, where it becomes a message beside the field. Commas and spaces are
+ * accepted ("250,000") and stripped.
+ */
+const DECIMAL_MAX = 1_000_000_000_000; // exclusive: 999,999,999,999.99 fits
+
 const optionalDecimal = z
   .string()
   .trim()
+  .transform((v) => v.replace(/[,\s]/g, ""))
   .transform((v) => (v === "" ? undefined : v))
   .optional()
-  .refine((v) => v === undefined || !Number.isNaN(Number(v)), "Must be a number")
-  .refine((v) => v === undefined || Number(v) >= 0, "Cannot be negative");
+  .refine((v) => v === undefined || !v.startsWith("-"), "Cannot be negative")
+  .refine((v) => v === undefined || /^\d+(\.\d+)?$/.test(v), "Enter a plain number, like 250000")
+  .refine((v) => v === undefined || /^\d+(\.\d{1,2})?$/.test(v), "Use at most 2 decimal places")
+  .refine((v) => v === undefined || Number(v) < DECIMAL_MAX, "Must be less than 1,000,000,000,000");
 
 export const bookingSchema = z
   .object({

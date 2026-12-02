@@ -218,6 +218,8 @@ export function StatusActions({ activityId, status, initial }: Props) {
               onJustification={(v) => set("physicalJustification", v)}
               errorNotable={errors.physicalNotablePractice}
               errorJustification={errors.physicalJustification}
+              errorTarget={errors.physicalTarget}
+              errorAccomplishment={errors.physicalAccomplishment}
             />
 
             <Dimension
@@ -234,6 +236,8 @@ export function StatusActions({ activityId, status, initial }: Props) {
               onJustification={(v) => set("financialJustification", v)}
               errorNotable={errors.financialNotablePractice}
               errorJustification={errors.financialJustification}
+              errorTarget={errors.financialTarget}
+              errorAccomplishment={errors.financialAccomplishment}
             />
 
             <Actions pending={pending} onCancel={() => setMode(null)} onSubmit={handleConducted} label="Save report" />
@@ -317,6 +321,8 @@ function Dimension(props: {
   onJustification: (v: string) => void;
   errorNotable?: string;
   errorJustification?: string;
+  errorTarget?: string;
+  errorAccomplishment?: string;
 }) {
   const { outcome } = props;
   const result =
@@ -333,13 +339,15 @@ function Dimension(props: {
           <span className="mb-1 block text-[12px] text-muted-foreground">
             Target{props.money && " (₱)"}
           </span>
-          <input type="number" step="any" min="0" value={props.target} onChange={(e) => props.onTarget(e.currentTarget.value)} className="field-input tabular-nums" />
+          <input type="number" step="any" min="0" value={props.target} onChange={(e) => props.onTarget(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorTarget ? true : undefined} />
+          {props.errorTarget && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorTarget}</span>}
         </label>
         <label className="block">
           <span className="mb-1 block text-[12px] text-muted-foreground">
             Accomplishment{props.money && " (₱)"}
           </span>
-          <input type="number" step="any" min="0" value={props.accomplishment} onChange={(e) => props.onAccomplishment(e.currentTarget.value)} className="field-input tabular-nums" />
+          <input type="number" step="any" min="0" value={props.accomplishment} onChange={(e) => props.onAccomplishment(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorAccomplishment ? true : undefined} />
+          {props.errorAccomplishment && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorAccomplishment}</span>}
         </label>
       </div>
 

@@ -460,10 +460,10 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                 </Field>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Physical target">
+                  <Field label="Physical target" error={errors.physicalTarget}>
                     <input type="number" min="0" step="any" value={physicalTarget} onChange={(e) => setPhysicalTarget(e.currentTarget.value)} placeholder="e.g. 100" className="field-input tabular-nums" />
                   </Field>
-                  <Field label="Financial target (₱)">
+                  <Field label="Financial target (₱)" error={errors.financialTarget}>
                     <input type="number" min="0" step="any" value={financialTarget} onChange={(e) => setFinancialTarget(e.currentTarget.value)} placeholder="e.g. 250000" className="field-input tabular-nums" />
                   </Field>
                 </div>
