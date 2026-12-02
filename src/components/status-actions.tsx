@@ -339,14 +339,14 @@ function Dimension(props: {
           <span className="mb-1 block text-[12px] text-muted-foreground">
             Target{props.money && " (₱)"}
           </span>
-          <input type="number" step="any" min="0" value={props.target} onChange={(e) => props.onTarget(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorTarget ? true : undefined} />
+          <input type="number" step="any" min="0" max="999999999999.99" value={props.target} onChange={(e) => props.onTarget(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorTarget ? true : undefined} />
           {props.errorTarget && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorTarget}</span>}
         </label>
         <label className="block">
           <span className="mb-1 block text-[12px] text-muted-foreground">
             Accomplishment{props.money && " (₱)"}
           </span>
-          <input type="number" step="any" min="0" value={props.accomplishment} onChange={(e) => props.onAccomplishment(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorAccomplishment ? true : undefined} />
+          <input type="number" step="any" min="0" max="999999999999.99" value={props.accomplishment} onChange={(e) => props.onAccomplishment(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorAccomplishment ? true : undefined} />
           {props.errorAccomplishment && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorAccomplishment}</span>}
         </label>
       </div>

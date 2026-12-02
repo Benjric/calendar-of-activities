@@ -79,6 +79,15 @@ async function guard<T>(
     if (e instanceof AuthorizationError) {
       return { ok: false, message: e.message } satisfies ActionResult;
     }
+    // Last line of defence behind validation: a number Postgres refuses as
+    // out of range comes back as a message, never as a crashed page.
+    if ((e as { code?: string } | null)?.code === "P2020") {
+      return {
+        ok: false,
+        message:
+          "One of the numbers is too large to save. Keep targets and accomplishments under 1,000,000,000,000.",
+      } satisfies ActionResult;
+    }
     throw e;
   }
 }

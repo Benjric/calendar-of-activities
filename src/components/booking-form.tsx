@@ -14,6 +14,7 @@ import { VenueCombobox, type VenueOption } from "@/components/venue-combobox";
 import { bookActivity, checkConflicts } from "@/lib/actions";
 import type { ConflictResult } from "@/lib/conflicts";
 import { dayCount, formatDateRange, parseDateInput } from "@/lib/format";
+import { decimalError } from "@/lib/validation";
 
 type ConflictKind = ConflictResult["kind"];
 
@@ -129,6 +130,12 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
     }
     if (n === 4 && participantCount.trim() && !/^\d+$/.test(participantCount.trim()))
       e.participantCount = "Enter a whole number";
+    if (n === 6) {
+      const pt = decimalError(physicalTarget);
+      const ft = decimalError(financialTarget);
+      if (pt) e.physicalTarget = pt;
+      if (ft) e.financialTarget = ft;
+    }
     if (n === 6 && hasFinancialReq) {
       if (!sourceOfFund) e.sourceOfFund = "Select a source of fund";
       if (sourceOfFund === "OTHER" && !sourceOfFundOther.trim())
@@ -180,6 +187,8 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
       if (result.errors) {
         setErrors(result.errors);
         setSubmitError("Check the highlighted fields.");
+      } else if (result.message) {
+        setSubmitError(result.message);
       }
     });
   }
@@ -461,10 +470,10 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Physical target" error={errors.physicalTarget}>
-                    <input type="number" min="0" step="any" value={physicalTarget} onChange={(e) => setPhysicalTarget(e.currentTarget.value)} placeholder="e.g. 100" className="field-input tabular-nums" />
+                    <input type="number" min="0" max="999999999999.99" step="any" value={physicalTarget} onChange={(e) => setPhysicalTarget(e.currentTarget.value)} placeholder="e.g. 100" className="field-input tabular-nums" />
                   </Field>
                   <Field label="Financial target (₱)" error={errors.financialTarget}>
-                    <input type="number" min="0" step="any" value={financialTarget} onChange={(e) => setFinancialTarget(e.currentTarget.value)} placeholder="e.g. 250000" className="field-input tabular-nums" />
+                    <input type="number" min="0" max="999999999999.99" step="any" value={financialTarget} onChange={(e) => setFinancialTarget(e.currentTarget.value)} placeholder="e.g. 250000" className="field-input tabular-nums" />
                   </Field>
                 </div>
 

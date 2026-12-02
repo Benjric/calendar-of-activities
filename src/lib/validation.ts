@@ -38,6 +38,12 @@ const optionalDecimal = z
   .refine((v) => v === undefined || /^\d+(\.\d{1,2})?$/.test(v), "Use at most 2 decimal places")
   .refine((v) => v === undefined || Number(v) < DECIMAL_MAX, "Must be less than 1,000,000,000,000");
 
+/** The same rule for a form to check a field before submitting. */
+export function decimalError(value: string): string | undefined {
+  const r = optionalDecimal.safeParse(value);
+  return r.success ? undefined : r.error.issues[0]?.message;
+}
+
 export const bookingSchema = z
   .object({
     title: z.string().trim().min(3, "Give the activity a title"),
