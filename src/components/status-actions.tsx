@@ -11,6 +11,7 @@ import {
   restoreActivity,
 } from "@/lib/actions";
 import type { ConflictResult } from "@/lib/conflicts";
+import { MAX_FINANCIAL_TARGET } from "@/lib/validation";
 import { classify, type VarianceOutcome } from "@/lib/variance";
 
 type Mode = "conducted" | "rescheduled" | "dropped" | null;
@@ -337,9 +338,9 @@ function Dimension(props: {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-[12px] text-muted-foreground">
-            Target{props.money && " (₱)"}
+            Target{props.money && " (₱, up to 1,500,000)"}
           </span>
-          <input type="number" step="any" min="0" max="999999999999.99" value={props.target} onChange={(e) => props.onTarget(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorTarget ? true : undefined} />
+          <input type="number" step="any" min="0" max={props.money ? MAX_FINANCIAL_TARGET : "999999999999.99"} value={props.target} onChange={(e) => props.onTarget(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorTarget ? true : undefined} />
           {props.errorTarget && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorTarget}</span>}
         </label>
         <label className="block">

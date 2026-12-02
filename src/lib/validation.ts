@@ -38,11 +38,24 @@ const optionalDecimal = z
   .refine((v) => v === undefined || /^\d+(\.\d{1,2})?$/.test(v), "Use at most 2 decimal places")
   .refine((v) => v === undefined || Number(v) < DECIMAL_MAX, "Must be less than 1,000,000,000,000");
 
-/** The same rule for a form to check a field before submitting. */
-export function decimalError(value: string): string | undefined {
-  const r = optionalDecimal.safeParse(value);
+/** Office limits, below what the columns could hold. */
+export const MAX_PARTICIPANTS = 1_000;
+export const MAX_FINANCIAL_TARGET = 1_500_000;
+
+/** A financial target: a valid amount, and no more than ₱1,500,000. */
+const financialTargetField = optionalDecimal.refine(
+  (v) => v === undefined || Number(v) <= MAX_FINANCIAL_TARGET,
+  "The financial target can be at most ₱1,500,000",
+);
+
+function firstError(schema: z.ZodType, value: string): string | undefined {
+  const r = schema.safeParse(value);
   return r.success ? undefined : r.error.issues[0]?.message;
 }
+
+/** The same rules, for a form to check a field before submitting. */
+export const decimalError = (value: string) => firstError(optionalDecimal, value);
+export const financialTargetError = (value: string) => firstError(financialTargetField, value);
 
 export const bookingSchema = z
   .object({
@@ -78,7 +91,7 @@ export const bookingSchema = z
       .optional()
       .refine((v) => v === undefined || /^\d+$/.test(v), "Enter a whole number")
       .transform((v) => (v === undefined ? undefined : Number(v)))
-      .refine((v) => v === undefined || v <= 100000, "That is more than this field allows"),
+      .refine((v) => v === undefined || v <= MAX_PARTICIPANTS, "No more than 1,000 participants"),
 
     type: z.enum(["LND", "NON_LND"]),
     performanceIndicator: optionalText,
@@ -87,7 +100,7 @@ export const bookingSchema = z
     sourceOfFundOther: optionalText,
 
     physicalTarget: optionalDecimal,
-    financialTarget: optionalDecimal,
+    financialTarget: financialTargetField,
 
     /** Conflict kinds the user explicitly chose to proceed past. */
     acknowledgedConflicts: z.array(z.enum(["DATE", "VENUE", "PARTICIPANT"])).default([]),
@@ -118,7 +131,7 @@ export const conductedSchema = z.object({
   activityId: z.string().min(1),
   physicalTarget: optionalDecimal,
   physicalAccomplishment: optionalDecimal,
-  financialTarget: optionalDecimal,
+  financialTarget: financialTargetField,
   financialAccomplishment: optionalDecimal,
   physicalNotablePractice: optionalText,
   physicalJustification: optionalText,

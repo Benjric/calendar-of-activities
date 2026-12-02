@@ -14,7 +14,12 @@ import { VenueCombobox, type VenueOption } from "@/components/venue-combobox";
 import { bookActivity, checkConflicts } from "@/lib/actions";
 import type { ConflictResult } from "@/lib/conflicts";
 import { dayCount, formatDateRange, parseDateInput } from "@/lib/format";
-import { decimalError } from "@/lib/validation";
+import {
+  decimalError,
+  financialTargetError,
+  MAX_FINANCIAL_TARGET,
+  MAX_PARTICIPANTS,
+} from "@/lib/validation";
 
 type ConflictKind = ConflictResult["kind"];
 
@@ -128,11 +133,14 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
       if (startDate && endDate && endDate < startDate)
         e.endDate = "The end date cannot fall before the start date";
     }
-    if (n === 4 && participantCount.trim() && !/^\d+$/.test(participantCount.trim()))
-      e.participantCount = "Enter a whole number";
+    if (n === 4 && participantCount.trim()) {
+      if (!/^\d+$/.test(participantCount.trim())) e.participantCount = "Enter a whole number";
+      else if (Number(participantCount) > MAX_PARTICIPANTS)
+        e.participantCount = "No more than 1,000 participants";
+    }
     if (n === 6) {
       const pt = decimalError(physicalTarget);
-      const ft = decimalError(financialTarget);
+      const ft = financialTargetError(financialTarget);
       if (pt) e.physicalTarget = pt;
       if (ft) e.financialTarget = ft;
     }
@@ -215,7 +223,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
 
   const count = participantCount.trim() === "" ? null : Number(participantCount);
   const setCount = (n: number) =>
-    setParticipantCount(String(Math.max(0, Math.min(100000, Math.round(n)))));
+    setParticipantCount(String(Math.max(0, Math.min(MAX_PARTICIPANTS, Math.round(n)))));
 
   const alertsFor = (kinds: ConflictKind[]) =>
     relevant(kinds).map((c) => (
@@ -383,7 +391,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                         inputMode="numeric"
                         pattern="[0-9]*"
                         value={participantCount}
-                        onChange={(e) => setParticipantCount(e.currentTarget.value.replace(/[^\d]/g, ""))}
+                        onChange={(e) => setParticipantCount(e.currentTarget.value.replace(/[^\d]/g, "").slice(0, 4))}
                         placeholder="0"
                         aria-invalid={errors.participantCount ? true : undefined}
                         id="participant-count"
@@ -394,13 +402,14 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                         type="button"
                         aria-label="One more participant"
                         onClick={() => setCount((count ?? 0) + 1)}
+                        disabled={(count ?? 0) >= MAX_PARTICIPANTS}
                         className="press grid w-12 place-items-center text-[var(--body-muted)] transition-colors hover:bg-accent"
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" className="size-4"><path d="M12 5v14M5 12h14" /></svg>
                       </button>
                     </div>
                     <span className="text-[15px] text-muted-foreground">
-                      {count === null ? "Leave blank if not yet known." : count === 1 ? "participant" : "participants"}
+                      {count === null ? "Leave blank if not yet known. Up to 1,000." : count === 1 ? "participant" : "participants"}
                     </span>
                   </div>
                   {errors.participantCount && (
@@ -473,7 +482,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                     <input type="number" min="0" max="999999999999.99" step="any" value={physicalTarget} onChange={(e) => setPhysicalTarget(e.currentTarget.value)} placeholder="e.g. 100" className="field-input tabular-nums" />
                   </Field>
                   <Field label="Financial target (₱)" error={errors.financialTarget}>
-                    <input type="number" min="0" max="999999999999.99" step="any" value={financialTarget} onChange={(e) => setFinancialTarget(e.currentTarget.value)} placeholder="e.g. 250000" className="field-input tabular-nums" />
+                    <input type="number" min="0" max={MAX_FINANCIAL_TARGET} step="any" value={financialTarget} onChange={(e) => setFinancialTarget(e.currentTarget.value)} placeholder="Up to 1,500,000" className="field-input tabular-nums" />
                   </Field>
                 </div>
 
