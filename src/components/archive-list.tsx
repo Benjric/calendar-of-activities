@@ -10,16 +10,28 @@ export interface ArchiveItem {
   id: string;
   title: string;
   type: string;
+  typeKey: "LND" | "NON_LND";
   dropped: string | null;
-  where: string;
+  dates: string;
+  venue: string | null;
+  division: string | null;
   reason: string | null;
   by: string | null;
 }
 
+type TypeTab = "ALL" | "LND" | "NON_LND";
+const TABS: { key: TypeTab; label: string }[] = [
+  { key: "ALL", label: "All" },
+  { key: "LND", label: "L&D" },
+  { key: "NON_LND", label: "Non-L&D" },
+];
+
 /**
- * The archive's searchable list. Restoring puts the activity back on the
- * calendar as Planned; a toast confirms it, and the card leaves the list once
- * the server has re-rendered.
+ * The archive as a table, one row per dropped activity: what it was, when and
+ * where it would have run, why it was dropped, and by whom. Search and the
+ * type tabs filter in place — the whole archive is already on the page.
+ * Restoring puts the activity back on the calendar as Planned; a toast
+ * confirms it, and the row leaves once the server has re-rendered.
  */
 export function ArchiveList({
   items,
@@ -31,6 +43,7 @@ export function ArchiveList({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [q, setQ] = useState("");
+  const [tab, setTab] = useState<TypeTab>("ALL");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ title: string; n: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,11 +57,15 @@ export function ArchiveList({
   }, [toast]);
 
   const query = q.trim().toLowerCase();
-  const shown = query
+  const searched = query
     ? items.filter((a) =>
-        [a.title, a.where, a.reason ?? ""].join(" ").toLowerCase().includes(query),
+        [a.title, a.dates, a.venue ?? "", a.division ?? "", a.reason ?? "", a.by ?? ""]
+          .join(" ")
+          .toLowerCase()
+          .includes(query),
       )
     : items;
+  const shown = tab === "ALL" ? searched : searched.filter((a) => a.typeKey === tab);
 
   function restore(a: ArchiveItem) {
     setError(null);
@@ -66,107 +83,154 @@ export function ArchiveList({
     });
   }
 
+  if (items.length === 0) {
+    return (
+      <div className="anim-up flex flex-col items-center gap-1.5 rounded-2xl border border-dashed border-[var(--input)] bg-card px-6 py-12 text-center">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--status-dropped-solid)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-8">
+          <path d="M3 7h18v13H3z" />
+          <path d="M1 3h22v4H1zM10 12h4" />
+        </svg>
+        <strong className="text-base">Archive is empty</strong>
+        <span className="text-[15px] text-muted-foreground">Nothing has been dropped.</span>
+      </div>
+    );
+  }
+
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <span className="text-[15px] text-muted-foreground">
-          {items.length} dropped {items.length === 1 ? "activity" : "activities"}
-        </span>
-        <label className="field-shell flex h-[46px] min-w-[300px] items-center gap-2 rounded-[10px] border border-[var(--input)] bg-card px-3.5">
-          <span className="sr-only">Search the archive</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-[17px] text-muted-foreground">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.currentTarget.value)}
-            placeholder="Search dropped activities"
-            className="min-w-0 flex-1 border-0 bg-transparent text-[15px] outline-none"
-          />
-        </label>
-      </div>
-
       {error && (
         <p role="alert" className="anim-alert rounded-xl border border-[var(--conflict-border)] bg-[var(--conflict-bg)] px-4 py-3 text-[15px] text-[var(--conflict-text)]">
           {error}
         </p>
       )}
 
-      {shown.length === 0 ? (
-        <div className="anim-up flex flex-col items-center gap-1.5 rounded-2xl border border-dashed border-[var(--input)] bg-card px-6 py-12 text-center">
-          <svg viewBox="0 0 24 24" fill="none" stroke="var(--status-dropped-solid)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-8">
-            <path d="M3 7h18v13H3z" />
-            <path d="M1 3h22v4H1zM10 12h4" />
-          </svg>
-          <strong className="text-base">{items.length === 0 ? "Archive is empty" : "No matches"}</strong>
-          <span className="text-[15px] text-muted-foreground">
-            {items.length === 0
-              ? "Nothing has been dropped."
-              : `No dropped activity matches “${q}”.`}
-          </span>
-        </div>
-      ) : (
-        <ul className="flex flex-col gap-3.5">
-          {shown.map((a, i) => (
-            <li
-              key={a.id}
-              className="surface lift anim-up flex flex-col gap-3 px-[22px] py-5 hover:border-[var(--status-dropped-border)]"
-              style={{ animationDelay: `${Math.min(0.1 + i * 0.08, 0.6).toFixed(2)}s` }}
-            >
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Link
-                  href={`/activities/${a.id}`}
-                  className="font-heading text-lg font-semibold text-[var(--body-muted)] line-through decoration-[#a9a08b] hover:text-primary"
+      <section className="surface anim-up overflow-hidden" style={{ animationDelay: "0.05s" }}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-1 rounded-xl bg-[var(--subtle)] p-1">
+            {TABS.map((t) => {
+              const on = tab === t.key;
+              const n = t.key === "ALL" ? searched.length : searched.filter((a) => a.typeKey === t.key).length;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setTab(t.key)}
+                  aria-pressed={on}
+                  className={`press flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 ${
+                    on
+                      ? "bg-card text-foreground shadow-[0_1px_2px_rgb(15_23_42/0.08)]"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
                 >
-                  {a.title}
-                </Link>
-                <span className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[var(--status-dropped-border)] bg-[var(--status-dropped-bg)] px-2.5 text-[13px] font-bold text-[var(--status-dropped)]">
-                  <span aria-hidden="true">×</span>Dropped
-                </span>
-                <span className="inline-flex h-6 items-center rounded-md border border-border px-2 text-[13px] text-muted-foreground">
-                  {a.type}
-                </span>
-                {a.dropped && (
-                  <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-                    Dropped {a.dropped}
-                  </span>
-                )}
-              </div>
-              <span className="text-[15px] text-muted-foreground tabular-nums">{a.where}</span>
-              {a.reason && (
-                <div className="rounded-[10px] bg-[var(--status-dropped-wash)] px-3.5 py-3 text-[15px] leading-normal text-[var(--body-muted)]">
-                  <strong className="text-foreground">Reason:</strong> {a.reason}
-                </div>
-              )}
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <span className="text-sm text-muted-foreground">
-                  {a.by ? `Dropped by ${a.by}` : "Dropped by an unrecorded user"}
-                </span>
-                {canRestore && (
-                  <button
-                    type="button"
-                    onClick={() => restore(a)}
-                    disabled={pending}
-                    className="press inline-flex min-h-[42px] items-center gap-2 rounded-[10px] border border-primary bg-card px-4 text-[15px] font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground disabled:opacity-55"
+                  {t.label}
+                  <span className="tabular-nums opacity-70">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <label className="flex h-9 w-[260px] items-center gap-2 rounded-lg border border-[var(--input)] bg-card px-2.5 focus-within:border-primary">
+            <span className="sr-only">Search the archive</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-4 shrink-0 text-muted-foreground">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.currentTarget.value)}
+              placeholder="Search title, venue or reason"
+              className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"
+            />
+          </label>
+        </div>
+
+        {shown.length === 0 ? (
+          <div className="px-6 py-12 text-center text-[15px] text-muted-foreground">
+            No dropped activity matches {query ? `“${q.trim()}”` : "this filter"}.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[920px] table-fixed border-collapse text-left text-sm">
+              <colgroup>
+                <col className="w-[26%]" />
+                <col className="w-[190px]" />
+                <col />
+                <col className="w-[160px]" />
+                {canRestore && <col className="w-[130px]" />}
+              </colgroup>
+              <thead className="bg-[var(--header-bg)]">
+                <tr className="border-b border-border">
+                  {["Activity", "Was scheduled", "Reason for dropping", "Dropped", ...(canRestore ? [""] : [])].map((h, i) => (
+                    <th key={h || i} scope="col" className="eyebrow px-5 py-3 whitespace-nowrap">
+                      {h || <span className="sr-only">Actions</span>}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((a) => (
+                  <tr
+                    key={a.id}
+                    className="border-b border-[var(--meter-track)] align-top transition-colors last:border-b-0 hover:bg-[var(--weekend-bg)]"
                   >
-                    {busyId === a.id ? (
-                      <span aria-hidden="true" className="anim-spin size-4 rounded-full border-2 border-current border-t-transparent" />
-                    ) : (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-4">
-                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                        <path d="M3 3v5h5" />
-                      </svg>
+                    <td className="px-5 py-5">
+                      <Link href={`/activities/${a.id}`} className="block text-[15px] font-semibold leading-snug hover:text-primary">
+                        {a.title}
+                      </Link>
+                      <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
+                        <span className="rounded-md border border-border px-1.5 text-xs">{a.type}</span>
+                        {a.division}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-5 tabular-nums">
+                      <span className="block whitespace-nowrap">{a.dates}</span>
+                      {a.venue && <span className="mt-1 block truncate text-[13px] text-muted-foreground">{a.venue}</span>}
+                    </td>
+
+                    <td className="px-5 py-5 leading-relaxed text-[var(--body-muted)]">
+                      {a.reason ? `“${a.reason}”` : <span className="text-muted-foreground">No reason recorded</span>}
+                    </td>
+
+                    <td className="px-5 py-5">
+                      <span className="block whitespace-nowrap tabular-nums">{a.dropped ?? "—"}</span>
+                      <span className="mt-1 block truncate text-[13px] text-muted-foreground" title={a.by ?? undefined}>
+                        {a.by ?? "no user recorded"}
+                      </span>
+                    </td>
+
+                    {canRestore && (
+                      <td className="px-5 py-5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => restore(a)}
+                          disabled={pending}
+                          className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[13px] font-semibold whitespace-nowrap text-primary transition-colors hover:border-primary hover:bg-accent disabled:opacity-55"
+                        >
+                          {busyId === a.id ? (
+                            <span aria-hidden="true" className="anim-spin size-3.5 rounded-full border-2 border-current border-t-transparent" />
+                          ) : (
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-3.5">
+                              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                              <path d="M3 3v5h5" />
+                            </svg>
+                          )}
+                          {busyId === a.id ? "Restoring…" : "Restore"}
+                        </button>
+                      </td>
                     )}
-                    {busyId === a.id ? "Restoring…" : "Restore to calendar"}
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <p className="border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground">
+          Showing {shown.length} of {items.length} · restoring puts an activity back on the calendar as Planned
+        </p>
+      </section>
 
       {toast && (
         <div

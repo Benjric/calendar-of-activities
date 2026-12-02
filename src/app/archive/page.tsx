@@ -33,24 +33,21 @@ export default async function ArchivePage() {
       id: a.id,
       title: a.title,
       type: TYPE_LABEL[a.type],
+      typeKey: a.type,
       dropped: a.archivedAt ? formatDate(a.archivedAt) : null,
-      where: [
-        formatDateRange(a.startDate, a.endDate),
-        a.venue?.name,
-        a.leadDivision?.acronym ?? a.leadDivision?.name,
-      ]
-        .filter(Boolean)
-        .join(" · "),
+      dates: formatDateRange(a.startDate, a.endDate),
+      venue: a.venue?.name ?? null,
+      division: a.leadDivision?.acronym ?? a.leadDivision?.name ?? null,
       reason: a.reasonForDropping,
       by: by?.name ?? by?.email ?? null,
     };
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-[22px]">
-      <div className="anim-up flex max-w-[640px] flex-col gap-2.5">
+    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-5">
+      <div className="anim-up flex max-w-[640px] flex-col gap-2">
         <h1 className="text-[32px] leading-tight sm:text-[36px]">Archive</h1>
-        <p className="text-[17px] leading-relaxed text-[var(--body-muted)]">
+        <p className="text-base leading-relaxed text-[var(--body-muted)]">
           Dropped activities. They stay on record with their reason and can be
           restored to the calendar.
         </p>
