@@ -13,6 +13,7 @@ import {
 import type { ConflictResult } from "@/lib/conflicts";
 import { AmountInput } from "@/components/amount-input";
 import {
+  LIMITS,
   MAX_AMOUNT,
   MAX_FINANCIAL_TARGET,
   MAX_FINANCIAL_TARGET_LABEL,
@@ -265,7 +266,7 @@ export function StatusActions({ activityId, status, participantCount, initial }:
               <span className="mb-1.5 block text-sm font-medium">
                 Reason for postponement<span className="ml-0.5 text-[var(--conflict)]">*</span>
               </span>
-              <textarea value={reason} onChange={(e) => setReason(e.currentTarget.value)} rows={3} className="field-input" aria-invalid={errors.reasonForPostponement ? true : undefined} />
+              <textarea value={reason} maxLength={LIMITS.reason} onChange={(e) => setReason(e.currentTarget.value)} rows={3} className="field-input" aria-invalid={errors.reasonForPostponement ? true : undefined} />
               {errors.reasonForPostponement && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{errors.reasonForPostponement}</span>}
             </label>
 
@@ -306,7 +307,7 @@ export function StatusActions({ activityId, status, participantCount, initial }:
               <span className="mb-1.5 block text-sm font-medium">
                 Reason for dropping<span className="ml-0.5 text-[var(--conflict)]">*</span>
               </span>
-              <textarea value={dropReason} onChange={(e) => setDropReason(e.currentTarget.value)} rows={3} className="field-input" aria-invalid={errors.reasonForDropping ? true : undefined} />
+              <textarea value={dropReason} maxLength={LIMITS.reason} onChange={(e) => setDropReason(e.currentTarget.value)} rows={3} className="field-input" aria-invalid={errors.reasonForDropping ? true : undefined} />
               {errors.reasonForDropping && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{errors.reasonForDropping}</span>}
             </label>
             <Actions pending={pending} onCancel={() => setMode(null)} onSubmit={handleDrop} label="Drop activity" destructive />
@@ -396,7 +397,7 @@ function Dimension(props: {
           <span className="mb-1.5 block text-sm font-medium">
             Notable Practice<span className="ml-0.5 text-[var(--conflict)]">*</span>
           </span>
-          <textarea value={props.notablePractice} onChange={(e) => props.onNotablePractice(e.currentTarget.value)} rows={2} placeholder="What made exceeding the target possible?" className="field-input" aria-invalid={props.errorNotable ? true : undefined} />
+          <textarea value={props.notablePractice} maxLength={LIMITS.narrative} onChange={(e) => props.onNotablePractice(e.currentTarget.value)} rows={2} placeholder="What made exceeding the target possible?" className="field-input" aria-invalid={props.errorNotable ? true : undefined} />
           {props.errorNotable && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorNotable}</span>}
         </label>
       )}
@@ -406,7 +407,7 @@ function Dimension(props: {
           <span className="mb-1.5 block text-sm font-medium">
             Justification<span className="ml-0.5 text-[var(--conflict)]">*</span>
           </span>
-          <textarea value={props.justification} onChange={(e) => props.onJustification(e.currentTarget.value)} rows={2} placeholder="Why did the accomplishment fall short?" className="field-input" aria-invalid={props.errorJustification ? true : undefined} />
+          <textarea value={props.justification} maxLength={LIMITS.narrative} onChange={(e) => props.onJustification(e.currentTarget.value)} rows={2} placeholder="Why did the accomplishment fall short?" className="field-input" aria-invalid={props.errorJustification ? true : undefined} />
           {props.errorJustification && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorJustification}</span>}
         </label>
       )}

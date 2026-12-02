@@ -16,6 +16,7 @@ import { bookActivity, checkConflicts } from "@/lib/actions";
 import type { ConflictResult } from "@/lib/conflicts";
 import { dayCount, formatDateRange, parseDateInput } from "@/lib/format";
 import {
+  LIMITS,
   financialTargetError,
   MAX_INDICATOR_LENGTH,
   performanceIndicatorError,
@@ -325,7 +326,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
               <Section title="Core details" hint="What is this activity called, and which program does it belong to?">
                 <Field label="Title of activity" error={errors.title} required>
                   <input
-                    value={title}
+                    value={title} maxLength={LIMITS.title}
                     onChange={(e) => setTitle(e.currentTarget.value)}
                     placeholder="e.g. Instructional Leadership Training"
                     className="field-input"
@@ -510,7 +511,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                     </Field>
                     {sourceOfFund === "OTHER" && (
                       <Field label="Specify fund source" error={errors.sourceOfFundOther} required>
-                        <input value={sourceOfFundOther} onChange={(e) => setSourceOfFundOther(e.currentTarget.value)} className="field-input" aria-invalid={errors.sourceOfFundOther ? true : undefined} />
+                        <input value={sourceOfFundOther} maxLength={LIMITS.name} onChange={(e) => setSourceOfFundOther(e.currentTarget.value)} className="field-input" aria-invalid={errors.sourceOfFundOther ? true : undefined} />
                       </Field>
                     )}
                   </div>

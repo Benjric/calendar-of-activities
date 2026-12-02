@@ -4,6 +4,7 @@ import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { LIMITS } from "@/lib/validation";
 
 export function SignInForm({
   callbackUrl,
@@ -87,7 +88,7 @@ export function SignInForm({
           required
           autoComplete="email"
           placeholder="you@example.gov.ph"
-          value={email}
+          value={email} maxLength={LIMITS.email}
           onChange={(e) => setEmail(e.currentTarget.value)}
           className="field-input h-[50px] rounded-xl px-3.5 text-base"
         />
@@ -103,7 +104,7 @@ export function SignInForm({
             type={show ? "text" : "password"}
             required
             autoComplete="current-password"
-            value={password}
+            value={password} maxLength={LIMITS.password}
             onChange={(e) => setPassword(e.currentTarget.value)}
             className="min-w-0 flex-1 border-0 bg-transparent text-base outline-none"
           />

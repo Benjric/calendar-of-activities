@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
+import { LIMITS } from "@/lib/validation";
 
 /**
  * A compact search box for a filtered table. Writes `?q=` on Enter and keeps
@@ -42,7 +43,7 @@ export function TableSearch({ placeholder }: { placeholder: string }) {
       <input
         type="search"
         aria-label={placeholder}
-        value={text}
+        value={text} maxLength={LIMITS.search}
         onChange={(e) => setText(e.currentTarget.value)}
         placeholder={placeholder}
         className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"

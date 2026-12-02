@@ -11,12 +11,40 @@ const dateString = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date");
 
-/** Blank optional fields arrive as "" from FormData; treat them as absent. */
-const optionalText = z
-  .string()
-  .trim()
-  .transform((v) => (v === "" ? undefined : v))
-  .optional();
+/**
+ * Length limits for every free-text field. The schemas below enforce them on
+ * the server (Server Functions are reachable by direct POST), and the forms
+ * set the same numbers as `maxLength`, so nothing can be flooded either way.
+ */
+export const LIMITS = {
+  title: 150,
+  /** Programs, venues, focal persons, "other" fund source. */
+  name: 100,
+  /** An account holder's name. */
+  personName: 80,
+  email: 254,
+  /** bcrypt only reads the first 72 bytes, so more would be silently ignored. */
+  password: 72,
+  /** Reasons for postponing or dropping. */
+  reason: 1000,
+  /** Notable practice and justification. */
+  narrative: 1000,
+  search: 100,
+  id: 64,
+} as const;
+
+const tooLong = (max: number) => `Keep it to ${max.toLocaleString("en-US")} characters or fewer`;
+
+/** Optional text with a length cap. Blank ("" from a form) means absent. */
+const optionalTextMax = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, tooLong(max))
+    .transform((v) => (v === "" ? undefined : v))
+    .optional();
+
+const idString = z.string().min(1).max(LIMITS.id);
 
 /**
  * Targets and accomplishments are stored as DECIMAL(14,2): at most 12 digits
@@ -105,13 +133,13 @@ export function physicalTargetError(
 
 export const bookingSchema = z
   .object({
-    title: z.string().trim().min(3, "Give the activity a title"),
+    title: z.string().trim().min(3, "Give the activity a title").max(LIMITS.title, tooLong(LIMITS.title)),
 
     /**
      * Programs, like venues, are typed rather than selected. An unrecognised
      * name is created on save and becomes a suggestion for the next booking.
      */
-    programName: optionalText,
+    programName: optionalTextMax(LIMITS.name),
 
     startDate: dateString,
     endDate: dateString,
@@ -120,14 +148,14 @@ export const bookingSchema = z
      * Venues are typed, not selected. An unrecognised name is created on save
      * and becomes a suggestion for the next booking.
      */
-    venueName: optionalText,
-    leadDivisionId: optionalText,
+    venueName: optionalTextMax(LIMITS.name),
+    leadDivisionId: optionalTextMax(LIMITS.id),
     /**
      * Focal persons are typed too. An unrecognised name is created on save
      * and becomes a suggestion for the next booking.
      */
-    focalPersonName: optionalText,
-    participantIds: z.array(z.string()).default([]),
+    focalPersonName: optionalTextMax(LIMITS.name),
+    participantIds: z.array(idString).max(MAX_PARTICIPANTS).default([]),
 
     /** How many participants are expected. Blank means not yet known. */
     participantCount: z
@@ -140,13 +168,13 @@ export const bookingSchema = z
       .refine((v) => v === undefined || v <= MAX_PARTICIPANTS, "No more than 1,000 participants"),
 
     type: z.enum(["LND", "NON_LND"]),
-    performanceIndicator: optionalText.superRefine((v, ctx) => {
+    performanceIndicator: optionalTextMax(MAX_INDICATOR_LENGTH).superRefine((v, ctx) => {
       const message = performanceIndicatorError(v ?? "");
       if (message) ctx.addIssue({ code: "custom", message });
     }),
     hasFinancialReq: z.boolean().default(false),
     sourceOfFund: z.enum(["MOOE", "HRTD", "PSF", "OTHER"]).optional(),
-    sourceOfFundOther: optionalText,
+    sourceOfFundOther: optionalTextMax(LIMITS.name),
 
     physicalTarget: optionalDecimal,
     financialTarget: financialTargetField,
@@ -181,21 +209,21 @@ export type BookingInput = z.infer<typeof bookingSchema>;
  * from the submitted numbers. `validateConductedNarratives` below does that.
  */
 export const conductedSchema = z.object({
-  activityId: z.string().min(1),
+  activityId: idString,
   physicalTarget: optionalDecimal,
   physicalAccomplishment: optionalDecimal,
   financialTarget: financialTargetField,
   financialAccomplishment: optionalDecimal,
-  physicalNotablePractice: optionalText,
-  physicalJustification: optionalText,
-  financialNotablePractice: optionalText,
-  financialJustification: optionalText,
+  physicalNotablePractice: optionalTextMax(LIMITS.narrative),
+  physicalJustification: optionalTextMax(LIMITS.narrative),
+  financialNotablePractice: optionalTextMax(LIMITS.narrative),
+  financialJustification: optionalTextMax(LIMITS.narrative),
 });
 
 export const rescheduleSchema = z
   .object({
-    activityId: z.string().min(1),
-    reasonForPostponement: z.string().trim().min(5, "State the reason for postponement"),
+    activityId: idString,
+    reasonForPostponement: z.string().trim().min(5, "State the reason for postponement").max(LIMITS.reason, tooLong(LIMITS.reason)),
     proposedStartDate: dateString,
     proposedEndDate: dateString,
     acknowledgedConflicts: z.array(z.enum(["DATE", "VENUE", "PARTICIPANT"])).default([]),
@@ -206,8 +234,8 @@ export const rescheduleSchema = z
   });
 
 export const dropSchema = z.object({
-  activityId: z.string().min(1),
-  reasonForDropping: z.string().trim().min(5, "State the reason for dropping"),
+  activityId: idString,
+  reasonForDropping: z.string().trim().min(5, "State the reason for dropping").max(LIMITS.reason, tooLong(LIMITS.reason)),
 });
 
 /**
@@ -221,40 +249,42 @@ const accountEmail = z
   .string()
   .trim()
   .toLowerCase()
+  .max(LIMITS.email, "That email address is too long")
   .email("Enter a valid email address");
 
 const accountPassword = z
   .string()
-  .min(8, "Use at least 8 characters");
+  .min(8, "Use at least 8 characters")
+  .max(LIMITS.password, "Use at most 72 characters");
 
 export const roleEnum = z.enum(["ADMIN", "PROGRAM_MANAGER", "VIEWER"]);
 
 export const createAccountSchema = z.object({
-  name: z.string().trim().min(2, "Enter the person's name"),
+  name: z.string().trim().min(2, "Enter the person's name").max(LIMITS.personName, tooLong(LIMITS.personName)),
   email: accountEmail,
   password: accountPassword,
   role: roleEnum,
-  divisionId: optionalText,
-  personId: optionalText,
+  divisionId: optionalTextMax(LIMITS.id),
+  personId: optionalTextMax(LIMITS.id),
 });
 
 /** Password is absent here — resetting it is its own deliberate action. */
 export const updateAccountSchema = z.object({
-  userId: z.string().min(1),
-  name: z.string().trim().min(2, "Enter the person's name"),
+  userId: idString,
+  name: z.string().trim().min(2, "Enter the person's name").max(LIMITS.personName, tooLong(LIMITS.personName)),
   email: accountEmail,
   role: roleEnum,
-  divisionId: optionalText,
-  personId: optionalText,
+  divisionId: optionalTextMax(LIMITS.id),
+  personId: optionalTextMax(LIMITS.id),
 });
 
 export const resetPasswordSchema = z.object({
-  userId: z.string().min(1),
+  userId: idString,
   password: accountPassword,
 });
 
 export const setAccountActiveSchema = z.object({
-  userId: z.string().min(1),
+  userId: idString,
   isActive: z.boolean(),
 });
 
@@ -264,10 +294,10 @@ export const setAccountActiveSchema = z.object({
  */
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(2, "Enter your full name"),
+    name: z.string().trim().min(2, "Enter your full name").max(LIMITS.personName, tooLong(LIMITS.personName)),
     email: accountEmail,
     password: accountPassword,
-    confirmPassword: z.string(),
+    confirmPassword: z.string().max(LIMITS.password),
   })
   .refine((v) => v.password === v.confirmPassword, {
     path: ["confirmPassword"],

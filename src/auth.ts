@@ -3,6 +3,7 @@ import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 
 import { prisma } from "@/lib/db";
+import { LIMITS } from "@/lib/validation";
 import type { UserRole } from "@/generated/prisma/enums";
 
 /**
@@ -51,6 +52,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = String(raw?.email ?? "").trim().toLowerCase();
         const password = String(raw?.password ?? "");
         if (!email || !password) return null;
+        // Nothing real is this long; refuse before any lookup or hashing.
+        if (email.length > LIMITS.email || password.length > 200) return null;
 
         const user = await prisma.user.findUnique({ where: { email } });
 

@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import { useCombobox } from "@/components/use-combobox";
+import { LIMITS } from "@/lib/validation";
 
 export interface VenueOption {
   id: string;
@@ -59,7 +60,7 @@ export function VenueCombobox({
     <div ref={wrapRef} className="relative">
       <input
         {...inputProps}
-        value={value}
+        value={value} maxLength={LIMITS.name}
         placeholder="Type a venue, e.g. Main Training Hall"
         onChange={(e) => {
           onChange(e.currentTarget.value);

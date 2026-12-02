@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
 import { restoreActivity } from "@/lib/actions";
+import { LIMITS } from "@/lib/validation";
 
 export interface ArchiveItem {
   id: string;
@@ -137,7 +138,7 @@ export function ArchiveList({
             </svg>
             <input
               type="search"
-              value={q}
+              value={q} maxLength={LIMITS.search}
               onChange={(e) => setQ(e.currentTarget.value)}
               placeholder="Search title, venue or reason"
               className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"

@@ -10,6 +10,7 @@ import {
   updateAccount,
 } from "@/lib/account-actions";
 import { ROLE_DESCRIPTION, ROLE_LABEL } from "@/lib/format";
+import { LIMITS } from "@/lib/validation";
 
 /**
  * The accounts screen.
@@ -479,7 +480,7 @@ export function AccountManager({ accounts, lookups, currentUserId }: Props) {
                             </span>
                             <input
                               type="text"
-                              value={password}
+                              value={password} maxLength={LIMITS.password}
                               autoComplete="off"
                               onChange={(e) => setPassword(e.currentTarget.value)}
                               className={errorCls(Boolean(errors.password))}
@@ -537,7 +538,7 @@ function AccountFields({
         </span>
         <input
           type="text"
-          value={form.name}
+          value={form.name} maxLength={LIMITS.personName}
           onChange={(e) => set("name", e.currentTarget.value)}
           className={errorCls(Boolean(errors.name))}
         />
@@ -550,7 +551,7 @@ function AccountFields({
         </span>
         <input
           type="email"
-          value={form.email}
+          value={form.email} maxLength={LIMITS.email}
           autoComplete="off"
           onChange={(e) => set("email", e.currentTarget.value)}
           className={errorCls(Boolean(errors.email))}
@@ -565,7 +566,7 @@ function AccountFields({
           </span>
           <input
             type="text"
-            value={form.password}
+            value={form.password} maxLength={LIMITS.password}
             autoComplete="off"
             onChange={(e) => set("password", e.currentTarget.value)}
             className={errorCls(Boolean(errors.password))}

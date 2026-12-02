@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { LIMITS } from "@/lib/validation";
 
 const TYPES = [
   { value: "", label: "All types" },
@@ -61,7 +62,7 @@ export function ConflictFilters({
         <input
           id="conflict-q"
           type="search"
-          value={text}
+          value={text} maxLength={LIMITS.search}
           onChange={(e) => setText(e.currentTarget.value)}
           placeholder="Search activity or venue"
           className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"

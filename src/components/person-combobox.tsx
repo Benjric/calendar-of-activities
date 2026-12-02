@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import { useCombobox } from "@/components/use-combobox";
+import { LIMITS } from "@/lib/validation";
 
 export interface PersonOption {
   id: string;
@@ -66,7 +67,7 @@ export function PersonCombobox({
       <input
         {...inputProps}
         id={id}
-        value={value}
+        value={value} maxLength={LIMITS.name}
         autoComplete="off"
         placeholder="Type a name, e.g. Ana Cruz"
         onChange={(e) => {

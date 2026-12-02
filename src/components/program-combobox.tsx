@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import { useCombobox } from "@/components/use-combobox";
+import { LIMITS } from "@/lib/validation";
 
 export interface ProgramOption {
   id: string;
@@ -52,7 +53,7 @@ export function ProgramCombobox({
     <div ref={wrapRef} className="relative">
       <input
         {...inputProps}
-        value={value}
+        value={value} maxLength={LIMITS.name}
         placeholder="Type a program, e.g. Policy Orientation"
         onChange={(e) => {
           onChange(e.currentTarget.value);

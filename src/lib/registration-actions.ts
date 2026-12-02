@@ -86,9 +86,32 @@ async function issueCode(user: { id: string; email: string; name: string | null 
   await sendVerificationCode(user.email, user.name ?? "there", code, CODE_TTL_MINUTES);
 }
 
+/**
+ * Site-wide ceiling on codes emailed per hour. The per-address cooldown stops
+ * one inbox being flooded; this stops a script signing up many addresses and
+ * burning the Gmail account's daily sending quota, which would lock real
+ * people out of registering. Codes are deleted once used, so genuine sign-ups
+ * free their slot; abandoned ones do not.
+ */
+const MAX_CODES_PER_HOUR = 30;
+
+async function sendingQuotaReached(): Promise<boolean> {
+  const recent = await prisma.emailVerificationCode.count({
+    where: { lastSentAt: { gte: new Date(Date.now() - 60 * 60_000) } },
+  });
+  return recent >= MAX_CODES_PER_HOUR;
+}
+
 async function issueCodeSafely(
   user: { id: string; email: string; name: string | null },
 ): Promise<RegistrationResult | null> {
+  if (await sendingQuotaReached()) {
+    return {
+      ok: false,
+      message:
+        "Too many sign-ups in the last hour. Please try again later, or ask your administrator for an account.",
+    };
+  }
   try {
     await issueCode(user);
     return null;

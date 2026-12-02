@@ -14,6 +14,8 @@ import {
   bookingSchema,
   conductedSchema,
   dropSchema,
+  LIMITS,
+  MAX_PARTICIPANTS,
   physicalTargetError,
   rescheduleSchema,
 } from "@/lib/validation";
@@ -212,14 +214,17 @@ export async function checkConflicts(input: {
   if (!startDate || !endDate || endDate < startDate) return [];
 
   // Look the name up WITHOUT creating it — checking availability must not
-  // litter the venue list with half-typed names.
-  const venue = input.venueName ? await findVenueByName(input.venueName) : null;
+  // litter the venue list with half-typed names. An over-long name cannot be
+  // a real venue, so it is not looked up at all.
+  const venueName = input.venueName?.trim() ?? "";
+  const venue =
+    venueName && venueName.length <= LIMITS.name ? await findVenueByName(venueName) : null;
 
   return runAllConflictChecks({
     startDate,
     endDate,
     venueId: venue?.id ?? null,
-    participantIds: input.participantIds ?? [],
+    participantIds: (input.participantIds ?? []).slice(0, MAX_PARTICIPANTS),
     excludeActivityId: input.excludeActivityId,
   });
 }

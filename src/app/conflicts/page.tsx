@@ -12,6 +12,7 @@ import {
 } from "@/lib/conflict-review";
 import { prisma } from "@/lib/db";
 import { formatDate, formatDateRange, STATUS_LABEL } from "@/lib/format";
+import { LIMITS } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -79,7 +80,7 @@ export default async function ConflictsPage({ searchParams }: PageProps<"/confli
   const show = STATES.some((s) => s.key === params.show) ? (params.show as RowState | "all") : "all";
   const rawKind = typeof params.kind === "string" ? params.kind.toUpperCase() : "";
   const kind = (KINDS as string[]).includes(rawKind) ? (rawKind as Kind) : null;
-  const q = typeof params.q === "string" ? params.q.trim() : "";
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, LIMITS.search) : "";
 
   const overrides = await prisma.conflictOverride.findMany({
     where: { activity: { archivedAt: null } },

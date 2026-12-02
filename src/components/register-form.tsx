@@ -10,6 +10,7 @@ import {
   resendVerificationCode,
   verifyEmailCode,
 } from "@/lib/registration-actions";
+import { LIMITS } from "@/lib/validation";
 
 const RESEND_SECONDS = 60;
 
@@ -148,7 +149,7 @@ export function RegisterForm({
             required
             autoComplete="email"
             readOnly={Boolean(password)}
-            value={email}
+            value={email} maxLength={LIMITS.email}
             onChange={(e) => setEmail(e.currentTarget.value)}
             className="field-input h-[50px] rounded-xl px-3.5 text-base read-only:text-muted-foreground"
           />
@@ -237,7 +238,7 @@ export function RegisterForm({
           required
           autoComplete="name"
           placeholder="Juan Dela Cruz"
-          value={name}
+          value={name} maxLength={LIMITS.personName}
           onChange={(e) => setName(e.currentTarget.value)}
           aria-invalid={Boolean(errors.name)}
           className="field-input h-[50px] rounded-xl px-3.5 text-base"
@@ -251,7 +252,7 @@ export function RegisterForm({
           required
           autoComplete="email"
           placeholder="you@example.gov.ph"
-          value={email}
+          value={email} maxLength={LIMITS.email}
           onChange={(e) => setEmail(e.currentTarget.value)}
           aria-invalid={Boolean(errors.email)}
           className="field-input h-[50px] rounded-xl px-3.5 text-base"
@@ -266,7 +267,7 @@ export function RegisterForm({
             required
             minLength={8}
             autoComplete="new-password"
-            value={password}
+            value={password} maxLength={LIMITS.password}
             onChange={(e) => setPassword(e.currentTarget.value)}
             aria-invalid={Boolean(errors.password)}
             className="min-w-0 flex-1 border-0 bg-transparent text-base outline-none"
@@ -300,7 +301,7 @@ export function RegisterForm({
           type={show ? "text" : "password"}
           required
           autoComplete="new-password"
-          value={confirmPassword}
+          value={confirmPassword} maxLength={LIMITS.password}
           onChange={(e) => setConfirmPassword(e.currentTarget.value)}
           aria-invalid={Boolean(errors.confirmPassword)}
           className="field-input h-[50px] rounded-xl px-3.5 text-base"

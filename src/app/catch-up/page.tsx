@@ -5,6 +5,7 @@ import { summarise, toCatchUpRow, type CatchUpRow } from "@/lib/catch-up";
 import { formatDate, formatDateRange } from "@/lib/format";
 import { canManageActivities, requireUser } from "@/lib/authz";
 import { listCatchUpPlan } from "@/lib/queries";
+import { LIMITS } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +68,7 @@ export default async function CatchUpPage({ searchParams }: PageProps<"/catch-up
 
   const show = TABS.some((t) => t.key === params.show) ? (params.show as Timing | "all") : "all";
   const sort: Sort = params.sort === "slip" ? "slip" : "date";
-  const q = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, LIMITS.search).toLowerCase() : "";
 
   const now = new Date();
   const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
