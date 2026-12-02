@@ -3,7 +3,7 @@ import Link from "next/link";
 import { TableSearch } from "@/components/table-search";
 import { summarise, toCatchUpRow, type CatchUpRow } from "@/lib/catch-up";
 import { formatDate, formatDateRange } from "@/lib/format";
-import { requireUser } from "@/lib/authz";
+import { canManageActivities, requireUser } from "@/lib/authz";
 import { listCatchUpPlan } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +60,9 @@ function whenLabel(r: CatchUpRow, t: Timing, today: Date): string {
  * and sort live in the URL, so a filtered view is a link.
  */
 export default async function CatchUpPage({ searchParams }: PageProps<"/catch-up">) {
-  await requireUser();
+  const user = await requireUser();
+  // Only managers can change a status; everyone else just sees what is late.
+  const canManage = canManageActivities(user.role);
   const params = await searchParams;
 
   const show = TABS.some((t) => t.key === params.show) ? (params.show as Timing | "all") : "all";
@@ -93,7 +95,21 @@ export default async function CatchUpPage({ searchParams }: PageProps<"/catch-up
         : a.row.current.start.getTime() - b.row.current.start.getTime(),
     );
 
-  const overdue = withTiming.filter(({ t }) => t === "overdue").length;
+  const overdueRows = withTiming.filter(({ t }) => t === "overdue").map(({ row }) => row);
+  const overdue = overdueRows.length;
+
+  /* Where the banner's button goes. One overdue activity: straight to it (its
+     status controls, for a manager). Several: narrow the table to them — and
+     no button once the table already shows only those. */
+  const bannerAction =
+    overdue === 1
+      ? {
+          href: `/activities/${overdueRows[0].id}${canManage ? "#status-actions" : ""}`,
+          label: canManage ? "Update status →" : "View activity →",
+        }
+      : show !== "overdue"
+        ? { href: href({ show: "overdue" }), label: `Show ${overdue === 2 ? "both" : `all ${overdue}`} →` }
+        : null;
 
   function href(change: { show?: Timing | "all"; sort?: Sort }) {
     const p = new URLSearchParams();
@@ -124,17 +140,30 @@ export default async function CatchUpPage({ searchParams }: PageProps<"/catch-up
       </div>
 
       {overdue > 0 && (
-        <Link
-          href={href({ show: "overdue" })}
-          className="anim-up flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[var(--status-rescheduled-border)] bg-[var(--status-rescheduled-wash)] px-4 py-3 text-[15px] text-[var(--status-rescheduled)] hover:bg-[var(--status-rescheduled-bg)]"
+        <div
+          role="status"
+          className="anim-up flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[var(--status-rescheduled-border)] bg-[var(--status-rescheduled-wash)] px-4 py-3 text-[15px] text-[var(--status-rescheduled)]"
         >
-          <span aria-hidden="true" className="size-2.5 rounded-full bg-[var(--status-rescheduled-solid)]" />
+          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[var(--status-rescheduled-solid)]" />
           <strong>
-            {plural(overdue, "activity has", "activities have")} passed {overdue === 1 ? "its" : "their"} new dates
+            {overdue === 1
+              ? `“${overdueRows[0].title}” has passed its new dates`
+              : `${overdue} activities have passed their new dates`}
           </strong>
-          <span>Mark {overdue === 1 ? "it" : "them"} Conducted, or reschedule again.</span>
-          <span className="ml-auto font-semibold">Review →</span>
-        </Link>
+          <span>
+            {canManage
+              ? `Mark ${overdue === 1 ? "it" : "them"} Conducted, or reschedule again.`
+              : "Waiting for a status update from the program manager."}
+          </span>
+          {bannerAction && (
+            <Link
+              href={bannerAction.href}
+              className="ml-auto rounded-lg border border-[var(--status-rescheduled-border)] bg-card px-3 py-1.5 text-sm font-semibold hover:bg-[var(--status-rescheduled-bg)]"
+            >
+              {bannerAction.label}
+            </Link>
+          )}
+        </div>
       )}
 
       {all.length === 0 ? (
@@ -202,18 +231,18 @@ export default async function CatchUpPage({ searchParams }: PageProps<"/catch-up
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[920px] table-fixed border-collapse text-left text-sm">
+              <table className="w-full min-w-[980px] table-fixed border-collapse text-left text-sm">
                 <colgroup>
-                  <col className="w-[26%]" />
-                  <col className="w-[140px]" />
+                  <col className="w-[24%]" />
                   <col className="w-[150px]" />
-                  <col className="w-[110px]" />
+                  <col className="w-[160px]" />
+                  <col className="w-[120px]" />
                   <col />
                 </colgroup>
                 <thead className="bg-[var(--header-bg)]">
                   <tr className="border-b border-border">
                     {["Activity", "First booked", "Now", "Slipped", "Moves and reasons"].map((h) => (
-                      <th key={h} scope="col" className="eyebrow px-4 py-2.5 whitespace-nowrap">
+                      <th key={h} scope="col" className="eyebrow px-5 py-3 whitespace-nowrap">
                         {h}
                       </th>
                     ))}
@@ -221,7 +250,7 @@ export default async function CatchUpPage({ searchParams }: PageProps<"/catch-up
                 </thead>
                 <tbody>
                   {rows.map(({ row, t }) => (
-                    <PlanRow key={row.id} r={row} t={t} today={today} />
+                    <PlanRow key={row.id} r={row} t={t} today={today} canManage={canManage} />
                   ))}
                 </tbody>
               </table>
@@ -238,7 +267,17 @@ export default async function CatchUpPage({ searchParams }: PageProps<"/catch-up
   );
 }
 
-function PlanRow({ r, t, today }: { r: CatchUpRow; t: Timing; today: Date }) {
+function PlanRow({
+  r,
+  t,
+  today,
+  canManage,
+}: {
+  r: CatchUpRow;
+  t: Timing;
+  today: Date;
+  canManage: boolean;
+}) {
   const meta = [r.divisionAcronym, r.venueName].filter(Boolean).join(" · ");
   const isOverdue = t === "overdue";
 
@@ -248,33 +287,33 @@ function PlanRow({ r, t, today }: { r: CatchUpRow; t: Timing; today: Date }) {
         isOverdue ? "shadow-[inset_3px_0_0_var(--status-rescheduled-solid)]" : ""
       }`}
     >
-      <td className="px-4 py-3">
-        <Link href={`/activities/${r.id}`} className="block font-semibold leading-snug hover:text-primary">
+      <td className="px-5 py-5">
+        <Link href={`/activities/${r.id}`} className="block text-[15px] font-semibold leading-snug hover:text-primary">
           {r.title}
         </Link>
-        {meta && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{meta}</span>}
-        {isOverdue && (
+        {meta && <span className="mt-1 block text-[13px] text-muted-foreground">{meta}</span>}
+        {isOverdue && canManage && (
           <Link
             href={`/activities/${r.id}#status-actions`}
-            className="mt-1.5 inline-block text-xs font-semibold text-primary hover:text-[var(--primary-hover)]"
+            className="mt-3 inline-flex items-center rounded-md border border-border px-2.5 py-1 text-xs font-semibold text-primary hover:bg-accent"
           >
             Update status →
           </Link>
         )}
       </td>
 
-      <td className="px-4 py-3 text-muted-foreground tabular-nums">
+      <td className="px-5 py-5 text-muted-foreground tabular-nums">
         <span className="whitespace-nowrap line-through decoration-[var(--status-rescheduled-border)]">
           {formatDateRange(r.original.start, r.original.end)}
         </span>
       </td>
 
-      <td className="px-4 py-3 tabular-nums">
-        <span className="block font-semibold whitespace-nowrap">
+      <td className="px-5 py-5 tabular-nums">
+        <span className="block text-[15px] font-semibold whitespace-nowrap">
           {formatDateRange(r.current.start, r.current.end)}
         </span>
         <span
-          className={`block text-xs ${
+          className={`mt-1 block text-[13px] ${
             isOverdue ? "font-semibold text-[var(--status-rescheduled)]" : "text-muted-foreground"
           }`}
         >
@@ -282,38 +321,45 @@ function PlanRow({ r, t, today }: { r: CatchUpRow; t: Timing; today: Date }) {
         </span>
       </td>
 
-      <td className="px-4 py-3">
-        <span className="figure block text-base font-semibold whitespace-nowrap text-[var(--status-rescheduled)]">
+      <td className="px-5 py-5">
+        <span className="figure block text-lg leading-tight font-semibold whitespace-nowrap text-[var(--status-rescheduled)]">
           {plural(r.slipDays, "day", "days")}
         </span>
-        <span className="block text-xs text-muted-foreground">
+        <span className="mt-1 block text-[13px] text-muted-foreground">
           {plural(r.moves.length, "move", "moves")}
         </span>
       </td>
 
-      <td className="px-4 py-3">
-        <ol className="flex flex-col gap-2">
-          {r.moves.map((m, i) => (
-            <li key={m.id} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-1.5">
-              <span className="pt-px text-xs font-bold text-muted-foreground tabular-nums">{i + 1}.</span>
-              <span className="min-w-0">
-                <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="whitespace-nowrap tabular-nums">
-                    to {formatDateRange(m.to.start, m.to.end)}
-                  </span>
-                  <span className="rounded bg-[var(--status-rescheduled-bg)] px-1.5 text-xs font-semibold text-[var(--status-rescheduled)] tabular-nums">
-                    {shiftLabel(m.shiftDays)}
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    recorded {formatDate(m.recordedAt)}
+      <td className="px-5 py-5">
+        {/* Each move as a step on a rail, so two moves read as two events. */}
+        <ol className="flex flex-col">
+          {r.moves.map((m, i) => {
+            const last = i === r.moves.length - 1;
+            return (
+              <li key={m.id} className={`relative grid grid-cols-[22px_minmax(0,1fr)] gap-x-3 ${last ? "" : "pb-4"}`}>
+                <span aria-hidden="true" className="relative flex justify-center">
+                  {!last && <span className="absolute top-6 -bottom-0 w-px bg-[var(--status-rescheduled-border)] opacity-50" />}
+                  <span className="relative grid size-[22px] place-items-center rounded-full bg-[var(--status-rescheduled-bg)] text-[11px] font-bold text-[var(--status-rescheduled)] tabular-nums">
+                    {i + 1}
                   </span>
                 </span>
-                <span className="block text-[13px] leading-snug text-[var(--body-muted)]">
-                  “{m.reason}”
-                </span>
-              </span>
-            </li>
-          ))}
+                <div className="min-w-0 pt-0.5">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span className="font-semibold whitespace-nowrap tabular-nums">
+                      Moved to {formatDateRange(m.to.start, m.to.end)}
+                    </span>
+                    <span className="rounded-md bg-[var(--status-rescheduled-bg)] px-1.5 py-0.5 text-xs font-semibold text-[var(--status-rescheduled)] tabular-nums">
+                      {shiftLabel(m.shiftDays)}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 leading-relaxed text-[var(--body-muted)]">“{m.reason}”</p>
+                  <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                    Recorded {formatDate(m.recordedAt)}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
         </ol>
       </td>
     </tr>
