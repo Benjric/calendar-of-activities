@@ -35,6 +35,32 @@ export const LIMITS = {
 
 const tooLong = (max: number) => `Keep it to ${max.toLocaleString("en-US")} characters or fewer`;
 
+/**
+ * Anti-spam for free text. Holding a key down or pasting a wall of one
+ * character is never real input, so:
+ *   - no character other than a digit may repeat more than 3 times in a row
+ *     ("Hmmm" is fine, "aaaaaaa" and "!!!!!!" are not), and
+ *   - no unbroken run of digits may exceed `maxDigits` (commas break a run,
+ *     so "1,000,000" is three short runs).
+ * Forms apply `cleanFreeText` as the user types; the server refuses anything
+ * the cleaner would have changed.
+ */
+export const DIGIT_RUN = { indicator: 7, text: 11 } as const;
+
+export function cleanFreeText(raw: string, maxDigits: number = DIGIT_RUN.text): string {
+  return raw
+    .replace(/(\D)\1{3,}/gu, "$1$1$1")
+    .replace(new RegExp(`\\d{${maxDigits + 1},}`, "g"), (run) => run.slice(0, maxDigits));
+}
+
+export function spamTextError(value: string, maxDigits: number = DIGIT_RUN.text): string | undefined {
+  if (/(\D)\1{3,}/u.test(value)) return "Remove the repeated characters";
+  if (new RegExp(`\\d{${maxDigits + 1},}`).test(value)) {
+    return `Numbers can be at most ${maxDigits} digits long`;
+  }
+  return undefined;
+}
+
 /** Optional text with a length cap. Blank ("" from a form) means absent. */
 const optionalTextMax = (max: number) =>
   z
@@ -43,6 +69,25 @@ const optionalTextMax = (max: number) =>
     .max(max, tooLong(max))
     .transform((v) => (v === "" ? undefined : v))
     .optional();
+
+/** Optional free text with a length cap and the anti-spam rule. */
+const freeTextMax = (max: number, maxDigits: number = DIGIT_RUN.text) =>
+  optionalTextMax(max).superRefine((v, ctx) => {
+    const message = spamTextError(v ?? "", maxDigits);
+    if (message) ctx.addIssue({ code: "custom", message });
+  });
+
+/** Required free text: trimmed, at least `min`, at most `max`, no spam. */
+const requiredText = (min: number, minMessage: string, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(min, minMessage)
+    .max(max, tooLong(max))
+    .superRefine((v, ctx) => {
+      const message = spamTextError(v);
+      if (message) ctx.addIssue({ code: "custom", message });
+    });
 
 const idString = z.string().min(1).max(LIMITS.id);
 
@@ -153,13 +198,13 @@ export function physicalTargetError(
 
 export const bookingSchema = z
   .object({
-    title: z.string().trim().min(3, "Give the activity a title").max(LIMITS.title, tooLong(LIMITS.title)),
+    title: requiredText(3, "Give the activity a title", LIMITS.title),
 
     /**
      * Programs, like venues, are typed rather than selected. An unrecognised
      * name is created on save and becomes a suggestion for the next booking.
      */
-    programName: optionalTextMax(LIMITS.name),
+    programName: freeTextMax(LIMITS.name),
 
     startDate: dateString,
     endDate: dateString,
@@ -168,7 +213,7 @@ export const bookingSchema = z
      * Venues are typed, not selected. An unrecognised name is created on save
      * and becomes a suggestion for the next booking.
      */
-    venueName: optionalTextMax(LIMITS.name),
+    venueName: freeTextMax(LIMITS.name),
     leadDivisionId: optionalTextMax(LIMITS.id),
     /**
      * Focal persons are typed too. An unrecognised name is created on save
@@ -191,13 +236,13 @@ export const bookingSchema = z
       .refine((v) => v === undefined || v <= MAX_PARTICIPANTS, "No more than 1,000 participants"),
 
     type: z.enum(["LND", "NON_LND"]),
-    performanceIndicator: optionalTextMax(MAX_INDICATOR_LENGTH).superRefine((v, ctx) => {
+    performanceIndicator: freeTextMax(MAX_INDICATOR_LENGTH, DIGIT_RUN.indicator).superRefine((v, ctx) => {
       const message = performanceIndicatorError(v ?? "");
       if (message) ctx.addIssue({ code: "custom", message });
     }),
     hasFinancialReq: z.boolean().default(false),
     sourceOfFund: z.enum(["MOOE", "HRTD", "PSF", "OTHER"]).optional(),
-    sourceOfFundOther: optionalTextMax(LIMITS.name),
+    sourceOfFundOther: freeTextMax(LIMITS.name),
 
     physicalTarget: optionalDecimal,
     financialTarget: financialTargetField,
@@ -237,16 +282,16 @@ export const conductedSchema = z.object({
   physicalAccomplishment: optionalDecimal,
   financialTarget: financialTargetField,
   financialAccomplishment: optionalDecimal,
-  physicalNotablePractice: optionalTextMax(LIMITS.narrative),
-  physicalJustification: optionalTextMax(LIMITS.narrative),
-  financialNotablePractice: optionalTextMax(LIMITS.narrative),
-  financialJustification: optionalTextMax(LIMITS.narrative),
+  physicalNotablePractice: freeTextMax(LIMITS.narrative),
+  physicalJustification: freeTextMax(LIMITS.narrative),
+  financialNotablePractice: freeTextMax(LIMITS.narrative),
+  financialJustification: freeTextMax(LIMITS.narrative),
 });
 
 export const rescheduleSchema = z
   .object({
     activityId: idString,
-    reasonForPostponement: z.string().trim().min(5, "State the reason for postponement").max(LIMITS.reason, tooLong(LIMITS.reason)),
+    reasonForPostponement: requiredText(5, "State the reason for postponement", LIMITS.reason),
     proposedStartDate: dateString,
     proposedEndDate: dateString,
     acknowledgedConflicts: z.array(z.enum(["DATE", "VENUE", "PARTICIPANT"])).default([]),
@@ -258,7 +303,7 @@ export const rescheduleSchema = z
 
 export const dropSchema = z.object({
   activityId: idString,
-  reasonForDropping: z.string().trim().min(5, "State the reason for dropping").max(LIMITS.reason, tooLong(LIMITS.reason)),
+  reasonForDropping: requiredText(5, "State the reason for dropping", LIMITS.reason),
 });
 
 /**

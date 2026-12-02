@@ -16,15 +16,17 @@ import { bookActivity, checkConflicts } from "@/lib/actions";
 import type { ConflictResult } from "@/lib/conflicts";
 import { dayCount, formatDateRange, parseDateInput } from "@/lib/format";
 import {
-  LIMITS,
+  cleanFreeText,
+  DIGIT_RUN,
   financialTargetError,
+  LIMITS,
+  MAX_FINANCIAL_TARGET,
+  MAX_FINANCIAL_TARGET_LABEL,
   MAX_INDICATOR_LENGTH,
+  MAX_PARTICIPANTS,
   performanceIndicatorError,
   personNameError,
   physicalTargetError,
-  MAX_FINANCIAL_TARGET,
-  MAX_FINANCIAL_TARGET_LABEL,
-  MAX_PARTICIPANTS,
 } from "@/lib/validation";
 
 type ConflictKind = ConflictResult["kind"];
@@ -332,7 +334,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                 <Field label="Title of activity" error={errors.title} required>
                   <input
                     value={title} maxLength={LIMITS.title}
-                    onChange={(e) => setTitle(e.currentTarget.value)}
+                    onChange={(e) => setTitle(cleanFreeText(e.currentTarget.value))}
                     placeholder="e.g. Instructional Leadership Training"
                     className="field-input"
                     aria-invalid={errors.title ? true : undefined}
@@ -488,7 +490,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                 </Field>
 
                 <Field label="Performance Indicator" error={errors.performanceIndicator}>
-                  <input value={performanceIndicator} onChange={(e) => setPerformanceIndicator(e.currentTarget.value)} maxLength={MAX_INDICATOR_LENGTH} placeholder="e.g. No. of school heads trained" className="field-input" />
+                  <input value={performanceIndicator} onChange={(e) => setPerformanceIndicator(cleanFreeText(e.currentTarget.value, DIGIT_RUN.indicator))} maxLength={MAX_INDICATOR_LENGTH} placeholder="e.g. No. of school heads trained" className="field-input" />
                 </Field>
 
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -516,7 +518,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                     </Field>
                     {sourceOfFund === "OTHER" && (
                       <Field label="Specify fund source" error={errors.sourceOfFundOther} required>
-                        <input value={sourceOfFundOther} maxLength={LIMITS.name} onChange={(e) => setSourceOfFundOther(e.currentTarget.value)} className="field-input" aria-invalid={errors.sourceOfFundOther ? true : undefined} />
+                        <input value={sourceOfFundOther} maxLength={LIMITS.name} onChange={(e) => setSourceOfFundOther(cleanFreeText(e.currentTarget.value))} className="field-input" aria-invalid={errors.sourceOfFundOther ? true : undefined} />
                       </Field>
                     )}
                   </div>

@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 
 import { useCombobox } from "@/components/use-combobox";
-import { LIMITS } from "@/lib/validation";
+import { cleanFreeText, LIMITS } from "@/lib/validation";
 
 export interface ProgramOption {
   id: string;
@@ -56,7 +56,7 @@ export function ProgramCombobox({
         value={value} maxLength={LIMITS.name}
         placeholder="Type a program, e.g. Policy Orientation"
         onChange={(e) => {
-          onChange(e.currentTarget.value);
+          onChange(cleanFreeText(e.currentTarget.value));
           setOpen(true);
           setHighlight(-1);
         }}
