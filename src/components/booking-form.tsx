@@ -16,6 +16,8 @@ import type { ConflictResult } from "@/lib/conflicts";
 import { dayCount, formatDateRange, parseDateInput } from "@/lib/format";
 import {
   financialTargetError,
+  MAX_INDICATOR_LENGTH,
+  performanceIndicatorError,
   physicalTargetError,
   MAX_FINANCIAL_TARGET,
   MAX_PARTICIPANTS,
@@ -141,6 +143,8 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
         e.participantCount = "No more than 1,000 participants";
     }
     if (n === 6) {
+      const pi = performanceIndicatorError(performanceIndicator);
+      if (pi) e.performanceIndicator = pi;
       const pt = physicalTargetError(physicalTarget, headcount);
       const ft = financialTargetError(financialTarget);
       if (pt) e.physicalTarget = pt;
@@ -475,8 +479,8 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                   />
                 </Field>
 
-                <Field label="Performance Indicator">
-                  <input value={performanceIndicator} onChange={(e) => setPerformanceIndicator(e.currentTarget.value)} placeholder="e.g. No. of school heads trained" className="field-input" />
+                <Field label="Performance Indicator" error={errors.performanceIndicator}>
+                  <input value={performanceIndicator} onChange={(e) => setPerformanceIndicator(e.currentTarget.value)} maxLength={MAX_INDICATOR_LENGTH} placeholder="e.g. No. of school heads trained" className="field-input" />
                 </Field>
 
                 <div className="grid gap-4 sm:grid-cols-2">

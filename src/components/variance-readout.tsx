@@ -66,10 +66,10 @@ export function VarianceReadout({
       style={{ animationDelay: `${delay.toFixed(2)}s` }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="text-[19px]">{label}</h2>
           {subtitle && (
-            <span className="text-sm text-muted-foreground">{subtitle}</span>
+            <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{subtitle}</span>
           )}
         </div>
         {variance && (

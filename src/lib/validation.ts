@@ -58,6 +58,21 @@ export const decimalError = (value: string) => firstError(optionalDecimal, value
 export const financialTargetError = (value: string) => firstError(financialTargetField, value);
 
 /**
+ * A performance indicator names what is measured ("No. of school heads
+ * trained"), so it must contain words, not only digits, and stay short enough
+ * to read on a card.
+ */
+export const MAX_INDICATOR_LENGTH = 150;
+
+export function performanceIndicatorError(value: string): string | undefined {
+  const v = value.trim();
+  if (v === "") return undefined;
+  if (v.length > MAX_INDICATOR_LENGTH) return "Keep it to 150 characters or fewer";
+  if (!/\p{L}/u.test(v)) return "Describe what is measured, e.g. No. of school heads trained";
+  return undefined;
+}
+
+/**
  * The physical target counts people, so it is a whole number and cannot
  * exceed the participants expected. With no head count recorded, the overall
  * participant limit applies instead.
@@ -120,7 +135,10 @@ export const bookingSchema = z
       .refine((v) => v === undefined || v <= MAX_PARTICIPANTS, "No more than 1,000 participants"),
 
     type: z.enum(["LND", "NON_LND"]),
-    performanceIndicator: optionalText,
+    performanceIndicator: optionalText.superRefine((v, ctx) => {
+      const message = performanceIndicatorError(v ?? "");
+      if (message) ctx.addIssue({ code: "custom", message });
+    }),
     hasFinancialReq: z.boolean().default(false),
     sourceOfFund: z.enum(["MOOE", "HRTD", "PSF", "OTHER"]).optional(),
     sourceOfFundOther: optionalText,

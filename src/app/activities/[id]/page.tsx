@@ -80,7 +80,7 @@ export default async function ActivityPage({
         {facts.map((f) => (
           <div key={f.label} className="contents">
             <dt className="text-muted-foreground">{f.label}</dt>
-            <dd className="m-0 font-semibold tabular-nums">{f.value}</dd>
+            <dd className="m-0 font-semibold tabular-nums [overflow-wrap:anywhere]">{f.value}</dd>
           </div>
         ))}
       </dl>
