@@ -20,6 +20,7 @@ import {
   financialTargetError,
   MAX_INDICATOR_LENGTH,
   performanceIndicatorError,
+  personNameError,
   physicalTargetError,
   MAX_FINANCIAL_TARGET,
   MAX_FINANCIAL_TARGET_LABEL,
@@ -144,6 +145,10 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
       if (!/^\d+$/.test(participantCount.trim())) e.participantCount = "Enter a whole number";
       else if (Number(participantCount) > MAX_PARTICIPANTS)
         e.participantCount = "No more than 1,000 participants";
+    }
+    if (n === 5) {
+      const fp = personNameError(focalPersonName);
+      if (fp) e.focalPersonName = fp;
     }
     if (n === 6) {
       const pi = performanceIndicatorError(performanceIndicator);
@@ -457,7 +462,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                       ))}
                     </select>
                   </Field>
-                  <Field label="Focal Person">
+                  <Field label="Focal Person" error={errors.focalPersonName}>
                     <PersonCombobox
                       value={focalPersonName}
                       onChange={setFocalPersonName}

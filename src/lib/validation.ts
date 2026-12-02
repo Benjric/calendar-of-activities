@@ -106,6 +106,26 @@ export function performanceIndicatorError(value: string): string | undefined {
 }
 
 /**
+ * A person's name: letters in any language (ñ, é…), spaces, and the
+ * punctuation real names use — "Ma. Teresa", "Dela Cruz-Santos", "O'Neil",
+ * "Reyes, Jr." No digits or other symbols.
+ */
+const NAME_ALLOWED = /^[\p{L}\p{M}\s.'’,-]+$/u;
+
+/** Strips characters a name cannot contain, for use as someone types. */
+export function cleanPersonNameInput(raw: string): string {
+  return raw.replace(/[^\p{L}\p{M}\s.'’,-]/gu, "");
+}
+
+export function personNameError(value: string): string | undefined {
+  const v = value.trim();
+  if (v === "") return undefined;
+  if (!NAME_ALLOWED.test(v)) return "Use letters only, no numbers or symbols";
+  if ((v.match(/\p{L}/gu) ?? []).length < 2) return "Enter the person's full name";
+  return undefined;
+}
+
+/**
  * The physical target counts people, so it is a whole number and cannot
  * exceed the participants expected. With no head count recorded, the overall
  * participant limit applies instead.
@@ -154,7 +174,10 @@ export const bookingSchema = z
      * Focal persons are typed too. An unrecognised name is created on save
      * and becomes a suggestion for the next booking.
      */
-    focalPersonName: optionalTextMax(LIMITS.name),
+    focalPersonName: optionalTextMax(LIMITS.name).superRefine((v, ctx) => {
+      const message = personNameError(v ?? "");
+      if (message) ctx.addIssue({ code: "custom", message });
+    }),
     participantIds: z.array(idString).max(MAX_PARTICIPANTS).default([]),
 
     /** How many participants are expected. Blank means not yet known. */

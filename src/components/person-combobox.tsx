@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 
 import { useCombobox } from "@/components/use-combobox";
-import { LIMITS } from "@/lib/validation";
+import { cleanPersonNameInput, LIMITS } from "@/lib/validation";
 
 export interface PersonOption {
   id: string;
@@ -71,7 +71,8 @@ export function PersonCombobox({
         autoComplete="off"
         placeholder="Type a name, e.g. Ana Cruz"
         onChange={(e) => {
-          onChange(e.currentTarget.value);
+          // Names have no digits or symbols; drop them as they are typed or pasted.
+          onChange(cleanPersonNameInput(e.currentTarget.value));
           setOpen(true);
           setHighlight(-1);
         }}
