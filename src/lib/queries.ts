@@ -138,11 +138,15 @@ export async function listUpcoming(from: Date, take = 6) {
  * `passwordHash` is deliberately never selected — this result crosses to a
  * Client Component, and a hash that reaches the browser is a hash an attacker
  * can take away and grind offline at their leisure.
+ *
+ * Only verified accounts are listed. A self-registration that never entered
+ * its emailed code cannot sign in and is not yet anyone's account.
  */
 export type AccountListItem = Awaited<ReturnType<typeof listAccounts>>[number];
 
 export async function listAccounts() {
   return prisma.user.findMany({
+    where: { emailVerified: { not: null } },
     select: {
       id: true,
       name: true,

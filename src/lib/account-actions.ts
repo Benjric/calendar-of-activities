@@ -95,12 +95,30 @@ async function otherActiveAdminCount(excludeUserId: string) {
   });
 }
 
+/**
+ * Clears an unfinished self-registration holding this address. Such a row
+ * never entered its emailed code, cannot sign in, owns no records, and is
+ * hidden from the Accounts screen — so without this it would block the
+ * address with a "already has an account" nobody could see the cause of.
+ */
+async function clearPendingRegistration(email: string, exceptUserId?: string) {
+  await prisma.user.deleteMany({
+    where: {
+      email,
+      emailVerified: null,
+      ...(exceptUserId ? { id: { not: exceptUserId } } : {}),
+    },
+  });
+}
+
 export async function createAccount(raw: unknown): Promise<AccountActionResult> {
   return guard(async () => {
     const parsed = createAccountSchema.safeParse(raw);
     if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
 
     const { name, email, password, role, divisionId, personId } = parsed.data;
+
+    await clearPendingRegistration(email);
 
     try {
       const created = await prisma.user.create({
@@ -163,6 +181,8 @@ export async function updateAccount(raw: unknown): Promise<AccountActionResult> 
         };
       }
     }
+
+    await clearPendingRegistration(email, userId);
 
     try {
       await prisma.user.update({
