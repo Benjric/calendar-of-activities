@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Lexend, Source_Sans_3 } from "next/font/google";
 import Link from "next/link";
 
+import { LiveRefresh } from "@/components/live-refresh";
 import { NavLinks } from "@/components/nav-links";
 import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
@@ -63,6 +64,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sans.variable} ${heading.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        {/* Pulls in other people's changes without a reload. */}
+        {user && <LiveRefresh />}
         {user && (
           <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
             <div className="mx-auto flex min-h-16 max-w-[1520px] flex-wrap items-center gap-x-6 gap-y-1 px-4 sm:px-7">
