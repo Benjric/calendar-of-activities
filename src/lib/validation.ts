@@ -40,12 +40,17 @@ const optionalDecimal = z
 
 /** Office limits, below what the columns could hold. */
 export const MAX_PARTICIPANTS = 1_000;
-export const MAX_FINANCIAL_TARGET = 1_500_000;
+export const MAX_FINANCIAL_TARGET = 2_000_000;
+/** The most any other amount box accepts: what DECIMAL(14,2) can hold. */
+export const MAX_AMOUNT = 999_999_999_999.99;
 
-/** A financial target: a valid amount, and no more than ₱1,500,000. */
+/** For labels and messages: "2,000,000". */
+export const MAX_FINANCIAL_TARGET_LABEL = MAX_FINANCIAL_TARGET.toLocaleString("en-US");
+
+/** A financial target: a valid amount, and no more than the office cap. */
 const financialTargetField = optionalDecimal.refine(
   (v) => v === undefined || Number(v) <= MAX_FINANCIAL_TARGET,
-  "The financial target can be at most ₱1,500,000",
+  `The financial target can be at most ₱${MAX_FINANCIAL_TARGET_LABEL}`,
 );
 
 function firstError(schema: z.ZodType, value: string): string | undefined {

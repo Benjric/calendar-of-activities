@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
+import { AmountInput } from "@/components/amount-input";
 import { CollisionChecks } from "@/components/collision-checks";
 import { ConflictAlert } from "@/components/conflict-alert";
 import {
@@ -20,6 +21,7 @@ import {
   performanceIndicatorError,
   physicalTargetError,
   MAX_FINANCIAL_TARGET,
+  MAX_FINANCIAL_TARGET_LABEL,
   MAX_PARTICIPANTS,
 } from "@/lib/validation";
 
@@ -485,10 +487,10 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Physical target (people)" error={errors.physicalTarget}>
-                    <input type="number" min="0" max={headcount ?? MAX_PARTICIPANTS} step="1" value={physicalTarget} onChange={(e) => setPhysicalTarget(e.currentTarget.value)} placeholder={headcount !== null ? `Up to ${headcount}` : "Up to 1,000"} className="field-input tabular-nums" />
+                    <AmountInput value={physicalTarget} onValueChange={setPhysicalTarget} max={headcount ?? MAX_PARTICIPANTS} decimals={0} placeholder={headcount !== null ? `Up to ${headcount}` : "Up to 1,000"} className="field-input tabular-nums" />
                   </Field>
                   <Field label="Financial target (₱)" error={errors.financialTarget}>
-                    <input type="number" min="0" max={MAX_FINANCIAL_TARGET} step="any" value={financialTarget} onChange={(e) => setFinancialTarget(e.currentTarget.value)} placeholder="Up to 1,500,000" className="field-input tabular-nums" />
+                    <AmountInput value={financialTarget} onValueChange={setFinancialTarget} max={MAX_FINANCIAL_TARGET} placeholder={`Up to ${MAX_FINANCIAL_TARGET_LABEL}`} className="field-input tabular-nums" />
                   </Field>
                 </div>
 

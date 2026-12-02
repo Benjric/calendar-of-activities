@@ -11,7 +11,13 @@ import {
   restoreActivity,
 } from "@/lib/actions";
 import type { ConflictResult } from "@/lib/conflicts";
-import { MAX_FINANCIAL_TARGET, MAX_PARTICIPANTS } from "@/lib/validation";
+import { AmountInput } from "@/components/amount-input";
+import {
+  MAX_AMOUNT,
+  MAX_FINANCIAL_TARGET,
+  MAX_FINANCIAL_TARGET_LABEL,
+  MAX_PARTICIPANTS,
+} from "@/lib/validation";
 import { classify, type VarianceOutcome } from "@/lib/variance";
 
 type Mode = "conducted" | "rescheduled" | "dropped" | null;
@@ -343,17 +349,31 @@ function Dimension(props: {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-[12px] text-muted-foreground">
-            Target{props.money && " (₱, up to 1,500,000)"}
+            Target{props.money && ` (₱, up to ${MAX_FINANCIAL_TARGET_LABEL})`}
             {props.peopleCap !== undefined && ` (people, up to ${props.peopleCap.toLocaleString("en-US")})`}
           </span>
-          <input type="number" step={props.peopleCap !== undefined ? "1" : "any"} min="0" max={props.money ? MAX_FINANCIAL_TARGET : props.peopleCap ?? "999999999999.99"} value={props.target} onChange={(e) => props.onTarget(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorTarget ? true : undefined} />
+          <AmountInput
+            value={props.target}
+            onValueChange={props.onTarget}
+            max={props.money ? MAX_FINANCIAL_TARGET : props.peopleCap ?? MAX_AMOUNT}
+            decimals={props.peopleCap !== undefined ? 0 : 2}
+            className="field-input tabular-nums"
+            aria-invalid={props.errorTarget ? true : undefined}
+          />
           {props.errorTarget && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorTarget}</span>}
         </label>
         <label className="block">
           <span className="mb-1 block text-[12px] text-muted-foreground">
             Accomplishment{props.money && " (₱)"}
           </span>
-          <input type="number" step="any" min="0" max="999999999999.99" value={props.accomplishment} onChange={(e) => props.onAccomplishment(e.currentTarget.value)} className="field-input tabular-nums" aria-invalid={props.errorAccomplishment ? true : undefined} />
+          <AmountInput
+            value={props.accomplishment}
+            onValueChange={props.onAccomplishment}
+            max={MAX_AMOUNT}
+            decimals={props.peopleCap !== undefined ? 0 : 2}
+            className="field-input tabular-nums"
+            aria-invalid={props.errorAccomplishment ? true : undefined}
+          />
           {props.errorAccomplishment && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorAccomplishment}</span>}
         </label>
       </div>
