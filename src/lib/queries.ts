@@ -213,9 +213,14 @@ export async function listCatchUpPlan() {
  * is then wrong in a way no one is looking at, so the calendar has to raise it
  * rather than wait to be asked.
  */
-export async function listAwaitingStatus(today: Date) {
+export async function listAwaitingStatus(today: Date, createdById?: string) {
   return prisma.activity.findMany({
-    where: { archivedAt: null, status: "PLANNED", endDate: { lt: today } },
+    where: {
+      archivedAt: null,
+      status: "PLANNED",
+      endDate: { lt: today },
+      ...(createdById ? { createdById } : {}),
+    },
     select: LIST_SELECT,
     orderBy: { endDate: "asc" },
   });

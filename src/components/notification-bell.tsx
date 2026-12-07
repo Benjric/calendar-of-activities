@@ -14,8 +14,16 @@ export interface BellItem {
   unread: boolean;
 }
 
+export interface ReminderItem {
+  id: string;
+  title: string;
+  dates: string;
+  when: string;
+}
+
 /**
- * The header bell: activities other people booked recently. Opening the panel
+ * The header bell: activities you booked that have ended but still say
+ * Planned (a task, shown first), then activities other people booked recently. Opening the panel
  * marks them read; the dots stay on what was new until the panel closes, so
  * the reader can still see which ones they had not seen.
  *
@@ -25,12 +33,18 @@ export interface BellItem {
 export function NotificationBell({
   items,
   unread,
+  reminders,
+  reminderTotal,
 }: {
   items: BellItem[];
   unread: number;
+  reminders: ReminderItem[];
+  reminderTotal: number;
 }) {
   const [open, setOpen] = useState(false);
-  const [count, setCount] = useState(unread);
+  const [unseen, setUnseen] = useState(unread);
+  /* Reminders are tasks, not news: opening the panel never clears them. */
+  const count = unseen + reminderTotal;
   const [newIds, setNewIds] = useState(() => new Set(items.filter((i) => i.unread).map((i) => i.id)));
   const ref = useRef<HTMLDivElement>(null);
 
@@ -58,8 +72,8 @@ export function NotificationBell({
   function toggle() {
     if (open) return close();
     setOpen(true);
-    if (count > 0) {
-      setCount(0);
+    if (unseen > 0) {
+      setUnseen(0);
       void markNotificationsSeen();
     }
   }
@@ -104,6 +118,47 @@ export function NotificationBell({
           aria-label="Notifications"
           className="surface-raised anim-open absolute right-0 z-40 mt-2 w-[min(380px,calc(100vw-32px))] origin-top-right overflow-hidden"
         >
+          {reminders.length > 0 && (
+            <>
+              <div className="flex items-center justify-between border-b border-[var(--grid-line)] px-4 py-3">
+                <span className="eyebrow">Needs a status update</span>
+                <span className="text-xs text-muted-foreground">
+                  {reminderTotal} of yours
+                </span>
+              </div>
+              <ul className="max-h-[260px] divide-y divide-[var(--grid-line)] overflow-y-auto border-b border-[var(--grid-line)]">
+                {reminders.map((r) => (
+                  <li key={r.id}>
+                    <Link
+                      href={`/activities/${r.id}#status-actions`}
+                      onClick={close}
+                      className="flex gap-3 px-4 py-3 transition-colors hover:bg-[var(--header-bg)]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-[var(--status-rescheduled-bg)] text-[var(--status-rescheduled)]"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M12 7v5l3 2" />
+                        </svg>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm leading-snug">
+                          <strong className="text-primary">{r.title}</strong> is still
+                          Planned — update its status
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">
+                          {r.dates} · {r.when}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
           <div className="flex items-center justify-between border-b border-[var(--grid-line)] px-4 py-3">
             <span className="eyebrow">Newly booked</span>
             <span className="text-xs text-muted-foreground">Last 30 days</span>

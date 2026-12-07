@@ -3,14 +3,19 @@ import "server-only";
 import { cookies } from "next/headers";
 
 import { prisma } from "@/lib/db";
+import { listAwaitingStatus } from "@/lib/queries";
 
 /**
- * "New activity booked" notifications.
+ * Notifications come in two kinds, and neither has a table of its own.
  *
- * A notification is simply an activity someone else booked recently — there
- * is no separate table to keep in step with the calendar. What a user has
- * already seen is a timestamp in a cookie, one per user, so marking them read
- * needs no database change. The trade-off: read state is per browser.
+ * "New activity booked": an activity someone else booked recently. What a user
+ * has already seen is a timestamp in a cookie, one per user, so marking them
+ * read needs no database change. The trade-off: read state is per browser.
+ *
+ * "Needs a status update": an activity whose last day has passed while it still
+ * says Planned, shown only to the account that booked it. That is a task, not
+ * news, so it has no read state — it stays until the status is changed, and
+ * then stops existing on its own.
  */
 
 const WINDOW_DAYS = 30;
@@ -75,4 +80,37 @@ export async function getBookingNotifications(userId: string): Promise<{
   }));
 
   return { items, unread: items.filter((i) => i.unread).length };
+}
+
+export interface StatusReminder {
+  id: string;
+  title: string;
+  startDate: Date;
+  endDate: Date;
+  /** Whole days since the activity's last day; 1 means it ended yesterday. */
+  daysAgo: number;
+}
+
+/**
+ * Activities that ended before `today` and are still Planned, oldest first,
+ * limited to the ones `userId` booked — the booker is the one asked to report
+ * how it went. `total` is the real count; `items` is capped so the panel
+ * stays short.
+ */
+export async function getStatusReminders(
+  today: Date,
+  userId: string,
+): Promise<{
+  items: StatusReminder[];
+  total: number;
+}> {
+  const rows = await listAwaitingStatus(today, userId);
+  const items = rows.slice(0, LIMIT).map((r) => ({
+    id: r.id,
+    title: r.title,
+    startDate: r.startDate,
+    endDate: r.endDate,
+    daysAgo: Math.round((today.getTime() - r.endDate.getTime()) / 86_400_000),
+  }));
+  return { items, total: rows.length };
 }

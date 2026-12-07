@@ -13,7 +13,7 @@ import {
   ROLE_LABEL,
 } from "@/lib/authz";
 import { formatDateRange } from "@/lib/format";
-import { getBookingNotifications } from "@/lib/notifications";
+import { getBookingNotifications, getStatusReminders } from "@/lib/notifications";
 import { countWithOverrides } from "@/lib/queries";
 
 import "./globals.css";
@@ -56,6 +56,24 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     when: ago(n.createdAt),
     by: n.by,
     unread: n.unread,
+  }));
+
+  /* Only the account that booked an activity is asked to update its status,
+     and only while it can still do so. Same "today" as the calendar page, so
+     the bell and the calendar never disagree. */
+  const now = new Date();
+  const today = new Date(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()),
+  );
+  const statusReminders =
+    user?.id && canManage
+      ? await getStatusReminders(today, user.id)
+      : { items: [], total: 0 };
+  const reminderItems = statusReminders.items.map((r) => ({
+    id: r.id,
+    title: r.title,
+    dates: formatDateRange(r.startDate, r.endDate),
+    when: r.daysAgo === 1 ? "Ended yesterday" : `Ended ${r.daysAgo} days ago`,
   }));
 
   return (
@@ -105,9 +123,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 )}
 
                 <NotificationBell
-                  key={`${notifications.unread}-${bellItems[0]?.id ?? ""}`}
+                  key={`${notifications.unread}-${bellItems[0]?.id ?? ""}-${statusReminders.total}-${reminderItems[0]?.id ?? ""}`}
                   items={bellItems}
                   unread={notifications.unread}
+                  reminders={reminderItems}
+                  reminderTotal={statusReminders.total}
                 />
 
                 <UserMenu
