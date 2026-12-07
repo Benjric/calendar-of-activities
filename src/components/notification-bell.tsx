@@ -85,18 +85,28 @@ export function NotificationBell({
         onClick={toggle}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={count > 0 ? `Notifications, ${count} new` : "Notifications"}
-        className="press relative grid size-11 place-items-center rounded-full border border-border bg-card text-[var(--body-muted)] transition-colors hover:bg-accent hover:text-foreground"
+        aria-label={
+          reminderTotal > 0
+            ? `Notifications, ${reminderTotal} ${reminderTotal === 1 ? "activity needs" : "activities need"} a status update${unseen > 0 ? `, ${unseen} new` : ""}`
+            : count > 0
+              ? `Notifications, ${count} new`
+              : "Notifications"
+        }
+        className={`press relative grid size-12 place-items-center rounded-full border transition-colors ${
+          reminderTotal > 0
+            ? "bell-attn border-[var(--conflict)] bg-[var(--conflict-bg)] text-[var(--conflict-text)] hover:bg-[var(--conflict-wash)]"
+            : "border-border bg-card text-[var(--body-muted)] hover:bg-accent hover:text-foreground"
+        }`}
       >
         <svg
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className={`size-5 ${count > 0 ? "bell-ring" : ""}`}
+          className={`size-6 ${reminderTotal > 0 ? "bell-attn-icon" : count > 0 ? "bell-ring" : ""}`}
         >
           <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
@@ -105,7 +115,7 @@ export function NotificationBell({
           <span
             key={count}
             aria-hidden="true"
-            className="anim-spring absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-card bg-[var(--conflict)] px-1 text-[11px] font-bold text-white tabular-nums"
+            className="anim-spring absolute -top-1.5 -right-1.5 grid h-6 min-w-6 place-items-center rounded-full border-2 border-card bg-[var(--conflict)] px-1.5 text-xs font-bold text-white tabular-nums shadow-sm"
           >
             {count > 9 ? "9+" : count}
           </span>

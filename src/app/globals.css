@@ -684,6 +684,19 @@
     animation: coa-bell 0.9s ease-in-out 0.5s 2;
   }
 
+  /*
+   * Something is waiting on the signed-in person (an activity to report on).
+   * Unlike news, it does not rest: the button glows and the bell shakes again
+   * every few seconds until the task is done.
+   */
+  .bell-attn {
+    animation: coa-bell-glow 2.4s ease-out infinite;
+  }
+  .bell-attn-icon {
+    transform-origin: 50% 10%;
+    animation: coa-bell-nudge 4.8s ease-in-out infinite;
+  }
+
   /* <details> disclosure: the chevron turns, the content slides in. */
   details > summary {
     list-style: none;
@@ -863,6 +876,37 @@
     transform: rotate(-5deg);
   }
   75% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes coa-bell-glow {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--conflict) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@keyframes coa-bell-nudge {
+  0%,
+  22%,
+  100% {
+    transform: rotate(0);
+  }
+  4% {
+    transform: rotate(16deg);
+  }
+  8% {
+    transform: rotate(-14deg);
+  }
+  12% {
+    transform: rotate(10deg);
+  }
+  16% {
+    transform: rotate(-6deg);
+  }
+  20% {
     transform: rotate(2deg);
   }
 }
