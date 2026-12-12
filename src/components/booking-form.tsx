@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { AmountInput } from "@/components/amount-input";
 import { CollisionChecks } from "@/components/collision-checks";
 import { ConflictAlert } from "@/components/conflict-alert";
+import { DivisionCombobox } from "@/components/division-combobox";
 import {
   ProgramCombobox,
   type ProgramOption,
@@ -71,7 +72,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
   const [participantCount, setParticipantCount] = useState("");
   /** The head count from Step 4, which caps the physical target in Step 6. */
   const headcount = /^\d+$/.test(participantCount.trim()) ? Number(participantCount) : null;
-  const [leadDivisionId, setLeadDivisionId] = useState("");
+  const [leadDivisionName, setLeadDivisionName] = useState("");
   const [focalPersonName, setFocalPersonName] = useState("");
   const [type, setType] = useState<"LND" | "NON_LND">("LND");
   const [performanceIndicator, setPerformanceIndicator] = useState("");
@@ -184,7 +185,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
         startDate,
         endDate,
         venueName,
-        leadDivisionId,
+        leadDivisionName,
         focalPersonName,
         participantCount,
         type,
@@ -456,13 +457,13 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
             {step === 5 && (
               <Section title="Admin details" hint="Who owns this activity.">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Lead Division">
-                    <select value={leadDivisionId} onChange={(e) => setLeadDivisionId(e.currentTarget.value)} className="field-input">
-                      <option value="">— Not set —</option>
-                      {lookups.divisions.map((d) => (
-                        <option key={d.id} value={d.id}>{d.acronym ? `${d.acronym} — ${d.name}` : d.name}</option>
-                      ))}
-                    </select>
+                  <Field label="Lead Division" error={errors.leadDivisionName}>
+                    <DivisionCombobox
+                      value={leadDivisionName}
+                      onChange={setLeadDivisionName}
+                      divisions={lookups.divisions}
+                      className="field-input"
+                    />
                   </Field>
                   <Field label="Focal Person" error={errors.focalPersonName}>
                     <PersonCombobox
@@ -585,6 +586,8 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
               <dd className="m-0 font-semibold tabular-nums">{dateRange}</dd>
               <dt className="text-muted-foreground">Venue</dt>
               <dd className="m-0 font-semibold">{venueName.trim() || "—"}</dd>
+              <dt className="text-muted-foreground">Division</dt>
+              <dd className="m-0 font-semibold">{leadDivisionName.trim() || "—"}</dd>
               <dt className="text-muted-foreground">Focal Person</dt>
               <dd className="m-0 font-semibold">{focalPersonName.trim() || "—"}</dd>
               <dt className="text-muted-foreground">People</dt>

@@ -19,6 +19,7 @@ import {
   physicalTargetError,
   rescheduleSchema,
 } from "@/lib/validation";
+import { resolveOrCreateDivision } from "@/lib/divisions";
 import { resolveOrCreatePerson } from "@/lib/people";
 import { resolveOrCreateProgram } from "@/lib/programs";
 import { findVenueByName, resolveOrCreateVenue } from "@/lib/venues";
@@ -141,8 +142,14 @@ async function bookActivityAuthorized(
   // The focal person is typed like the venue and program: a known name is
   // reused, a new one is saved and suggested next time. Resolved only after
   // the conflict check, so a booking stopped there leaves no new person behind.
+  // The lead division resolves the same way, and before the focal person so a
+  // new person is filed under the division just chosen.
+  const leadDivision = input.leadDivisionName
+    ? await resolveOrCreateDivision(input.leadDivisionName)
+    : null;
+
   const focalPerson = input.focalPersonName
-    ? await resolveOrCreatePerson(input.focalPersonName, input.leadDivisionId)
+    ? await resolveOrCreatePerson(input.focalPersonName, leadDivision?.id)
     : null;
 
   const activity = await prisma.$transaction(async (tx) => {
@@ -153,7 +160,7 @@ async function bookActivityAuthorized(
         startDate,
         endDate,
         venueId: venue?.id,
-        leadDivisionId: input.leadDivisionId,
+        leadDivisionId: leadDivision?.id,
         focalPersonId: focalPerson?.id,
         participantCount: input.participantCount,
         type: input.type,

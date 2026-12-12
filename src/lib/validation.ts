@@ -232,7 +232,11 @@ export const bookingSchema = z
      * and becomes a suggestion for the next booking.
      */
     venueName: freeTextMax(LIMITS.name),
-    leadDivisionId: optionalTextMax(LIMITS.id),
+    /**
+     * The lead division is typed too: a known name or acronym is reused, an
+     * unrecognised one is created on save and suggested next time.
+     */
+    leadDivisionName: freeTextMax(LIMITS.name),
     /**
      * Focal persons are typed too. An unrecognised name is created on save
      * and becomes a suggestion for the next booking.
