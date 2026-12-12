@@ -128,7 +128,7 @@ export default async function LandingPage() {
 
         <section id="features" className="mx-auto flex max-w-[1240px] scroll-mt-6 flex-col gap-9 px-7 py-20">
           <h2 className="text-[34px]">What it does</h2>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-5">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-5">
             {FEATURES.map((f) => (
               <article key={f.title} className="feat flex flex-col gap-3.5 rounded-[18px] border border-border bg-card p-[26px]">
                 <span className={`feat-ico grid size-12 place-items-center rounded-[14px] ${f.tint}`}>
@@ -170,7 +170,7 @@ export default async function LandingPage() {
 
         <section id="accounts" className="mx-auto flex max-w-[1240px] scroll-mt-6 flex-col gap-7 px-7 py-20">
           <h2 className="text-[34px]">Accounts</h2>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-5">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
             <article className="feat flex gap-[18px] rounded-[18px] border border-border bg-card p-[26px]">
               <span className="feat-ico grid size-[52px] shrink-0 place-items-center rounded-[14px] bg-[var(--avatar-bg)] text-primary">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-6">

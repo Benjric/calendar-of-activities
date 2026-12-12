@@ -272,14 +272,26 @@
     @apply border-border;
   }
 
+  /*
+   * The page never scrolls sideways. On a phone one element a few pixels too
+   * wide is enough for Safari to widen the whole layout, pushing the header's
+   * avatar off-screen and leaving every card hanging past the right edge.
+   * Wide content (tables, the month grid) scrolls inside its own box instead.
+   * `clip`, not `hidden`, on body: `hidden` would make body a scroll
+   * container and break the sticky header. `hidden` first on html is the
+   * fallback for browsers older than `clip`.
+   */
   html {
     @apply font-sans;
     background-color: var(--app-bg);
+    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
     @apply text-foreground;
     background-color: var(--app-bg);
+    overflow-x: clip;
   }
 
   /* Lexend carries headings; body copy stays on Source Sans 3. */
