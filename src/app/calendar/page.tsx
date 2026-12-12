@@ -360,8 +360,66 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
           </div>
         </section>
 
-        {/* Phone agenda: a month grid at 390px is unreadable, so the same
-            activities become a list. */}
+        {/* Phone month: too narrow for bars, so each day shows a dot per
+            activity in its status colour. A busy day links down to its first
+            activity in the list below. */}
+        <section
+          aria-label={`${monthName(month)} ${year} at a glance`}
+          className="surface anim-up px-2 pt-2 pb-3 md:hidden"
+          style={{ animationDelay: "0.1s" }}
+        >
+          <div aria-hidden="true" className="grid grid-cols-7 text-center text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+            {WEEKDAY_LABELS.map((label) => (
+              <div key={label} className="py-1.5">{label.charAt(0)}</div>
+            ))}
+          </div>
+          {weeks.map((week, wi) => (
+            <div key={wi} className="grid grid-cols-7">
+              {week.days.map((cell) => {
+                const onDay = cell.inMonth
+                  ? activities.filter((a) => a.startDate <= cell.date && a.endDate >= cell.date)
+                  : [];
+                const inner = (
+                  <>
+                    <span
+                      className={`grid size-8 place-items-center rounded-full text-[15px] tabular-nums ${
+                        cell.isToday
+                          ? "bg-primary font-bold text-primary-foreground"
+                          : cell.inMonth
+                            ? "font-semibold text-foreground"
+                            : "text-[var(--faint-foreground)]"
+                      }`}
+                    >
+                      {cell.date.getUTCDate()}
+                    </span>
+                    <span aria-hidden="true" className="flex h-1.5 items-center gap-[3px]">
+                      {onDay.slice(0, 3).map((a) => (
+                        <span key={a.id} className={`size-1.5 rounded-full ${STATUS_DOT[a.status]}`} />
+                      ))}
+                    </span>
+                  </>
+                );
+                const cellClass = "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl py-1";
+                return onDay.length > 0 ? (
+                  <a
+                    key={cell.date.toISOString()}
+                    href={`#a-${onDay[0].id}`}
+                    aria-label={`${formatDate(cell.date)}: ${onDay.map((a) => a.title).join(", ")}`}
+                    className={`${cellClass} press transition-colors hover:bg-accent`}
+                  >
+                    {inner}
+                  </a>
+                ) : (
+                  <div key={cell.date.toISOString()} className={cellClass}>
+                    {inner}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </section>
+
+        {/* Phone agenda: the month's activities as a list, under the month. */}
         <section aria-label={`${monthName(month)} ${year} agenda`} className="flex flex-col gap-2.5 md:hidden">
           {agenda.length === 0 ? (
             <p className="surface px-4 py-8 text-center text-sm text-muted-foreground">
@@ -371,9 +429,10 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
             agenda.map((a, i) => (
               <Link
                 key={a.id}
+                id={`a-${a.id}`}
                 href={selectHref(a.id)}
                 scroll={false}
-                className="surface press anim-up flex flex-col gap-2 p-3.5"
+                className="surface press anim-up flex scroll-mt-32 flex-col gap-2 p-3.5 target:ring-2 target:ring-primary"
                 style={{ animationDelay: `${Math.min(0.1 + i * 0.04, 0.6).toFixed(2)}s` }}
               >
                 <span className="flex items-center justify-between gap-2">

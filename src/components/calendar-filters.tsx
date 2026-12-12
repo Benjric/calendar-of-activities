@@ -89,7 +89,9 @@ export function CalendarFilters({
         role="group"
         aria-label="Show statuses"
         aria-busy={pending}
-        className="flex flex-wrap items-center gap-2"
+        /* On a phone the three chips are one row that swipes, not a wrap
+           that leaves Rescheduled stranded on a line of its own. */
+        className="-mx-4 -my-1 flex w-[calc(100%+2rem)] items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:my-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:py-0 [&::-webkit-scrollbar]:hidden"
       >
         {FILTERABLE.map((s) => {
           const on = !off.has(s);
@@ -101,7 +103,7 @@ export function CalendarFilters({
               aria-checked={on}
               data-dashed={s === "RESCHEDULED"}
               onClick={() => toggle(s)}
-              className="status-chip"
+              className="status-chip shrink-0"
               style={CHIP_VARS[s]}
             >
               {/* Keyed by state, so switching on replays the pop and the tick. */}
@@ -123,15 +125,15 @@ export function CalendarFilters({
         })}
       </div>
 
-      <div className="flex items-center gap-2.5">
-        <label htmlFor="div-filter" className="text-sm font-semibold text-[var(--body-muted)]">
+      <div className="flex w-full items-center gap-2.5 sm:w-auto">
+        <label htmlFor="div-filter" className="shrink-0 text-sm font-semibold text-[var(--body-muted)]">
           Lead division
         </label>
         <select
           id="div-filter"
           value={divisionId}
           onChange={(e) => onDivision(e.currentTarget.value)}
-          className="field-input w-auto min-w-[200px] cursor-pointer"
+          className="field-input min-w-0 flex-1 cursor-pointer sm:w-auto sm:min-w-[200px] sm:flex-none"
         >
           <option value="">All divisions</option>
           {divisions.map((d) => (
