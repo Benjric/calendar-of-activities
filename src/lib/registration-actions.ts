@@ -117,10 +117,18 @@ async function issueCodeSafely(
     return null;
   } catch (e) {
     console.error("Failed to send verification code", e);
+    // Only a refusal at the recipient step is about the address that was
+    // typed. Anything else — the mail account's login rejected (EAUTH), the
+    // server unreachable — is on our side, and telling the person to check
+    // their email would send them hunting for a typo that isn't there.
+    const err = e as { command?: string; responseCode?: number };
+    const addressRejected =
+      err.command === "RCPT TO" && (err.responseCode ?? 0) >= 500;
     return {
       ok: false,
-      message:
-        "We couldn't send the code to that address. Check the email and try again, or contact your administrator.",
+      message: addressRejected
+        ? "We couldn't send the code to that address. Check the email and try again."
+        : "Sign-up emails aren't being sent right now. Please try again later, or ask your administrator to create your account.",
     };
   }
 }
