@@ -86,7 +86,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {user && <LiveRefresh />}
         {user && (
           <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
-            <div className="mx-auto flex min-h-16 max-w-[1520px] flex-wrap items-center gap-x-6 gap-y-1 px-4 sm:px-7">
+            <div className="mx-auto flex min-h-16 max-w-[1520px] flex-wrap items-center gap-x-6 px-4 sm:px-7">
               <Link
                 href="/calendar"
                 className="flex items-center gap-2.5"
@@ -101,7 +101,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                     <path d="M3 10h18M8 3v4M16 3v4" />
                   </svg>
                 </span>
-                <span className="font-heading text-base font-semibold">
+                {/* On a phone the name would push the buttons onto a second row. */}
+                <span className="font-heading hidden text-base font-semibold sm:inline">
                   Calendar of Activities
                 </span>
               </Link>

@@ -38,7 +38,12 @@ export function NavLinks({
   return (
     <nav
       aria-label="Primary"
-      className="-mb-px flex flex-1 flex-wrap items-stretch gap-0.5 text-[15px]"
+      /*
+        Below lg the tabs are their own row under the logo and actions, one line
+        that swipes sideways. Left to wrap, six tabs each as tall as the header
+        stack into a column that fills a phone screen.
+      */
+      className="-mb-px order-last -mx-4 flex w-full basis-full items-stretch gap-0.5 overflow-x-auto px-4 text-[15px] [scrollbar-width:none] sm:-mx-7 sm:px-7 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:basis-auto lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
     >
       {items.map((item) => {
         const active =
@@ -57,7 +62,7 @@ export function NavLinks({
               pill: the header already carries a filled primary button, and a
               second filled shape competes with it.
             */
-            className={`flex min-h-16 items-center gap-1.5 border-b-2 px-3.5 transition-[color,border-color] duration-200 ${
+            className={`flex min-h-12 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 transition-[color,border-color] duration-200 lg:min-h-16 ${
               active
                 ? "border-primary font-semibold text-foreground"
                 : "border-transparent font-medium text-muted-foreground hover:border-input hover:text-foreground"
