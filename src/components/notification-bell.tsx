@@ -126,7 +126,12 @@ export function NotificationBell({
         <div
           role="dialog"
           aria-label="Notifications"
-          className="surface-raised anim-open absolute right-0 z-40 mt-2 w-[min(380px,calc(100vw-32px))] origin-top-right overflow-hidden"
+          // Phones: the avatar sits right of the bell, so a panel hung from
+          // the bell's edge would run off the left of the screen. Pin it to
+          // both screen edges under the header row instead. (The sticky
+          // header's backdrop blur makes it the containing block for `fixed`;
+          // it spans the screen and sits at the top, so the result is the same.)
+          className="surface-raised anim-open z-40 origin-top-right overflow-hidden max-sm:fixed max-sm:inset-x-3 max-sm:top-[68px] max-sm:max-h-[calc(100dvh-84px)] max-sm:overflow-y-auto sm:absolute sm:right-0 sm:mt-2 sm:w-[380px]"
         >
           {reminders.length > 0 && (
             <>
