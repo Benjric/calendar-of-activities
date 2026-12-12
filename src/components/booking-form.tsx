@@ -19,10 +19,7 @@ import { dayCount, formatDateRange, parseDateInput } from "@/lib/format";
 import {
   cleanFreeText,
   DIGIT_RUN,
-  financialTargetError,
   LIMITS,
-  MAX_FINANCIAL_TARGET,
-  MAX_FINANCIAL_TARGET_LABEL,
   MAX_INDICATOR_LENGTH,
   MAX_PARTICIPANTS,
   performanceIndicatorError,
@@ -50,10 +47,8 @@ const STEPS = [
   { n: 3, label: "Venue" },
   { n: 4, label: "Participants" },
   { n: 5, label: "Admin" },
-  { n: 6, label: "Financials" },
+  { n: 6, label: "Classification" },
 ] as const;
-
-const FUNDS = ["MOOE", "HRTD", "PSF", "OTHER"] as const;
 
 export function BookingForm({ lookups }: { lookups: Lookups }) {
   const router = useRouter();
@@ -76,11 +71,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
   const [focalPersonName, setFocalPersonName] = useState("");
   const [type, setType] = useState<"LND" | "NON_LND">("LND");
   const [performanceIndicator, setPerformanceIndicator] = useState("");
-  const [hasFinancialReq, setHasFinancialReq] = useState(false);
-  const [sourceOfFund, setSourceOfFund] = useState<string>("");
-  const [sourceOfFundOther, setSourceOfFundOther] = useState("");
   const [physicalTarget, setPhysicalTarget] = useState("");
-  const [financialTarget, setFinancialTarget] = useState("");
 
   // Live conflict state
   const [conflicts, setConflicts] = useState<ConflictResult[]>([]);
@@ -157,14 +148,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
       const pi = performanceIndicatorError(performanceIndicator);
       if (pi) e.performanceIndicator = pi;
       const pt = physicalTargetError(physicalTarget, headcount);
-      const ft = financialTargetError(financialTarget);
       if (pt) e.physicalTarget = pt;
-      if (ft) e.financialTarget = ft;
-    }
-    if (n === 6 && hasFinancialReq) {
-      if (!sourceOfFund) e.sourceOfFund = "Select a source of fund";
-      if (sourceOfFund === "OTHER" && !sourceOfFundOther.trim())
-        e.sourceOfFundOther = "Name the other fund source";
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -190,11 +174,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
         participantCount,
         type,
         performanceIndicator,
-        hasFinancialReq,
-        sourceOfFund: hasFinancialReq && sourceOfFund ? sourceOfFund : undefined,
-        sourceOfFundOther,
         physicalTarget,
-        financialTarget,
         acknowledgedConflicts: acknowledged,
       });
 
@@ -478,7 +458,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
             )}
 
             {step === 6 && (
-              <Section title="Financials & classification" hint="Targets recorded now are what accomplishment is measured against later.">
+              <Section title="Classification & target" hint="The target recorded now is what accomplishment is measured against later.">
                 <Field label="Type" required>
                   <Segmented
                     value={type}
@@ -498,32 +478,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                   <Field label="Physical target (people)" error={errors.physicalTarget}>
                     <AmountInput value={physicalTarget} onValueChange={setPhysicalTarget} max={headcount ?? MAX_PARTICIPANTS} decimals={0} placeholder={headcount !== null ? `Up to ${headcount}` : "Up to 1,000"} className="field-input tabular-nums" />
                   </Field>
-                  <Field label="Financial target (₱)" error={errors.financialTarget}>
-                    <AmountInput value={financialTarget} onValueChange={setFinancialTarget} max={MAX_FINANCIAL_TARGET} placeholder={`Up to ${MAX_FINANCIAL_TARGET_LABEL}`} className="field-input tabular-nums" />
-                  </Field>
                 </div>
-
-                <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 text-[15px] transition-colors ${hasFinancialReq ? "border-primary bg-[var(--primary-tint)]" : "border-border hover:bg-[var(--header-bg)]"}`}>
-                  <input type="checkbox" checked={hasFinancialReq} onChange={(e) => setHasFinancialReq(e.currentTarget.checked)} className="size-4 accent-[var(--primary)]" />
-                  <span className="font-semibold">This activity has financial requirements</span>
-                </label>
-
-                {hasFinancialReq && (
-                  <div className="anim-open flex flex-col gap-4">
-                    <Field label="Source of Fund" error={errors.sourceOfFund} required>
-                      <Segmented
-                        value={sourceOfFund}
-                        onChange={setSourceOfFund}
-                        options={FUNDS.map((f) => ({ value: f, label: f === "OTHER" ? "Other" : f }))}
-                      />
-                    </Field>
-                    {sourceOfFund === "OTHER" && (
-                      <Field label="Specify fund source" error={errors.sourceOfFundOther} required>
-                        <input value={sourceOfFundOther} maxLength={LIMITS.name} onChange={(e) => setSourceOfFundOther(cleanFreeText(e.currentTarget.value))} className="field-input" aria-invalid={errors.sourceOfFundOther ? true : undefined} />
-                      </Field>
-                    )}
-                  </div>
-                )}
 
                 {/* Outstanding conflicts summary before the save. */}
                 {unresolved.length > 0 && (

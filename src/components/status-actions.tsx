@@ -16,8 +16,6 @@ import {
   cleanFreeText,
   LIMITS,
   MAX_AMOUNT,
-  MAX_FINANCIAL_TARGET,
-  MAX_FINANCIAL_TARGET_LABEL,
   MAX_PARTICIPANTS,
 } from "@/lib/validation";
 import { classify, type VarianceOutcome } from "@/lib/variance";
@@ -32,12 +30,8 @@ interface Props {
   initial: {
     physicalTarget: string;
     physicalAccomplishment: string;
-    financialTarget: string;
-    financialAccomplishment: string;
     physicalNotablePractice: string;
     physicalJustification: string;
-    financialNotablePractice: string;
-    financialJustification: string;
     startDate: string;
     endDate: string;
   };
@@ -63,9 +57,7 @@ export function StatusActions({ activityId, status, participantCount, initial }:
   const [formError, setFormError] = useState<string | null>(null);
 
   const conducted = status === "CONDUCTED";
-  const reported =
-    initial.physicalAccomplishment.trim() !== "" ||
-    initial.financialAccomplishment.trim() !== "";
+  const reported = initial.physicalAccomplishment.trim() !== "";
 
   const [form, setForm] = useState(initial);
   const set = (k: keyof typeof initial, v: string) =>
@@ -77,7 +69,6 @@ export function StatusActions({ activityId, status, participantCount, initial }:
   const [dropReason, setDropReason] = useState("");
 
   const physicalOutcome = previewOutcome(form.physicalTarget, form.physicalAccomplishment);
-  const financialOutcome = previewOutcome(form.financialTarget, form.financialAccomplishment);
 
   function handleConducted() {
     setErrors({});
@@ -211,9 +202,8 @@ export function StatusActions({ activityId, status, participantCount, initial }:
           <div className="space-y-4">
             <p className="text-[13px] text-muted-foreground">
               Enter what was achieved. The system computes{" "}
-              <span className="font-mono">accomplishment − target</span> for each
-              dimension separately, and asks for the narrative that result calls
-              for.
+              <span className="font-mono">accomplishment − target</span> and asks
+              for the narrative that result calls for.
             </p>
 
             <Dimension
@@ -232,24 +222,6 @@ export function StatusActions({ activityId, status, participantCount, initial }:
               errorJustification={errors.physicalJustification}
               errorTarget={errors.physicalTarget}
               errorAccomplishment={errors.physicalAccomplishment}
-            />
-
-            <Dimension
-              label="Financial"
-              money
-              target={form.financialTarget}
-              accomplishment={form.financialAccomplishment}
-              onTarget={(v) => set("financialTarget", v)}
-              onAccomplishment={(v) => set("financialAccomplishment", v)}
-              outcome={financialOutcome}
-              notablePractice={form.financialNotablePractice}
-              justification={form.financialJustification}
-              onNotablePractice={(v) => set("financialNotablePractice", v)}
-              onJustification={(v) => set("financialJustification", v)}
-              errorNotable={errors.financialNotablePractice}
-              errorJustification={errors.financialJustification}
-              errorTarget={errors.financialTarget}
-              errorAccomplishment={errors.financialAccomplishment}
             />
 
             <Actions pending={pending} onCancel={() => setMode(null)} onSubmit={handleConducted} label="Save report" />
@@ -321,7 +293,6 @@ export function StatusActions({ activityId, status, participantCount, initial }:
 
 function Dimension(props: {
   label: string;
-  money?: boolean;
   /** For a head-count dimension: the most people the target may name. */
   peopleCap?: number;
   target: string;
@@ -351,13 +322,13 @@ function Dimension(props: {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-[12px] text-muted-foreground">
-            Target{props.money && ` (₱, up to ${MAX_FINANCIAL_TARGET_LABEL})`}
+            Target
             {props.peopleCap !== undefined && ` (people, up to ${props.peopleCap.toLocaleString("en-US")})`}
           </span>
           <AmountInput
             value={props.target}
             onValueChange={props.onTarget}
-            max={props.money ? MAX_FINANCIAL_TARGET : props.peopleCap ?? MAX_AMOUNT}
+            max={props.peopleCap ?? MAX_AMOUNT}
             decimals={props.peopleCap !== undefined ? 0 : 2}
             className="field-input tabular-nums"
             aria-invalid={props.errorTarget ? true : undefined}
@@ -366,13 +337,13 @@ function Dimension(props: {
         </label>
         <label className="block">
           <span className="mb-1 block text-[12px] text-muted-foreground">
-            Accomplishment{props.money && ` (₱, up to ${MAX_FINANCIAL_TARGET_LABEL})`}
+            Accomplishment
             {props.peopleCap !== undefined && " (people, up to 1,000)"}
           </span>
           <AmountInput
             value={props.accomplishment}
             onValueChange={props.onAccomplishment}
-            max={props.money ? MAX_FINANCIAL_TARGET : props.peopleCap !== undefined ? MAX_PARTICIPANTS : MAX_AMOUNT}
+            max={props.peopleCap !== undefined ? MAX_PARTICIPANTS : MAX_AMOUNT}
             decimals={props.peopleCap !== undefined ? 0 : 2}
             className="field-input tabular-nums"
             aria-invalid={props.errorAccomplishment ? true : undefined}

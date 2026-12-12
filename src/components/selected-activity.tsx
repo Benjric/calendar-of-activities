@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/status-badge";
-import { dayCount, formatDate, formatDateRange, FUND_LABEL, TYPE_LABEL } from "@/lib/format";
+import { dayCount, formatDate, formatDateRange, TYPE_LABEL } from "@/lib/format";
 import type { ActivityListItem } from "@/lib/queries";
 
 /**
@@ -24,18 +24,11 @@ export function SelectedActivity({
   const days = dayCount(activity.startDate, activity.endDate);
   const conflicts = activity._count.conflictOverrides;
 
-  const fund = !activity.hasFinancialReq
-    ? "—"
-    : activity.sourceOfFund
-      ? FUND_LABEL[activity.sourceOfFund]
-      : "—";
-
   const facts = [
     { label: "Venue", value: activity.venue?.name ?? "—" },
     { label: "Lead Division", value: activity.leadDivision?.name ?? "—" },
     { label: "Focal Person", value: activity.focalPerson?.fullName ?? "—" },
     { label: "Type", value: TYPE_LABEL[activity.type] },
-    { label: "Source of Fund", value: fund },
     {
       label: "Participants",
       value:

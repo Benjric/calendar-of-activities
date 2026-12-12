@@ -82,7 +82,6 @@ export function LandingDemo() {
             {tab === "conduct" && (
               <div className="flex flex-col gap-4">
                 <DemoMeter label="Physical" pill="Gain · +12" tone="gain" width="100%" caption="92 of 80 trained" delay="0.2s" />
-                <DemoMeter label="Financial" pill="Gap · −₱11,500" tone="gap" width="92%" caption="₱138,500 of ₱150,000 spent" delay="0.35s" />
                 <span className="text-xs text-[var(--faint-foreground)]">Example figures</span>
               </div>
             )}

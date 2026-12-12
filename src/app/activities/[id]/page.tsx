@@ -10,7 +10,6 @@ import {
   dayCount,
   formatDate,
   formatDateRange,
-  FUND_LABEL,
   STATUS_LABEL,
   toDateInput,
   TYPE_LABEL,
@@ -54,14 +53,6 @@ export default async function ActivityPage({
   const variance = computeActivityVariance(activity);
   const days = dayCount(activity.startDate, activity.endDate);
 
-  const fund = activity.hasFinancialReq
-    ? activity.sourceOfFund === "OTHER"
-      ? activity.sourceOfFundOther ?? "Other"
-      : activity.sourceOfFund
-        ? FUND_LABEL[activity.sourceOfFund]
-        : "—"
-    : "No financial requirement";
-
   const facts = [
     { label: "Dates", value: `${formatDateRange(activity.startDate, activity.endDate)} · ${days} ${days === 1 ? "day" : "days"}` },
     { label: "Venue", value: activity.venue?.name ?? "—" },
@@ -70,7 +61,6 @@ export default async function ActivityPage({
     { label: "Focal Person", value: activity.focalPerson?.fullName ?? "—" },
     { label: "Program", value: activity.program?.name ?? "—" },
     { label: "Performance Indicator", value: activity.performanceIndicator ?? "—" },
-    { label: "Source of Fund", value: fund },
   ];
 
   const details = (
@@ -145,33 +135,18 @@ export default async function ActivityPage({
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-4">
           {/* Reporting figures are management data, not calendar data. */}
           {canManage ? (
-            <>
-              <VarianceReadout
-                label="Physical"
-                subtitle={activity.performanceIndicator ?? "Physical target"}
+            <VarianceReadout
+              label="Physical"
+              subtitle={activity.performanceIndicator ?? "Physical target"}
+              variance={variance.physical}
+              delay={0.05}
+            >
+              <NarrativeBlock
                 variance={variance.physical}
-                delay={0.05}
-              >
-                <NarrativeBlock
-                  variance={variance.physical}
-                  notablePractice={activity.physicalNotablePractice}
-                  justification={activity.physicalJustification}
-                />
-              </VarianceReadout>
-              <VarianceReadout
-                label="Financial"
-                subtitle={activity.hasFinancialReq ? `Source of Fund · ${fund}` : "No financial requirement"}
-                variance={variance.financial}
-                money
-                delay={0.1}
-              >
-                <NarrativeBlock
-                  variance={variance.financial}
-                  notablePractice={activity.financialNotablePractice}
-                  justification={activity.financialJustification}
-                />
-              </VarianceReadout>
-            </>
+                notablePractice={activity.physicalNotablePractice}
+                justification={activity.physicalJustification}
+              />
+            </VarianceReadout>
           ) : (
             <div className="anim-up" style={{ animationDelay: "0.05s" }}>
               {details}
@@ -236,12 +211,8 @@ export default async function ActivityPage({
                 initial={{
                   physicalTarget: str(activity.physicalTarget),
                   physicalAccomplishment: str(activity.physicalAccomplishment),
-                  financialTarget: str(activity.financialTarget),
-                  financialAccomplishment: str(activity.financialAccomplishment),
                   physicalNotablePractice: activity.physicalNotablePractice ?? "",
                   physicalJustification: activity.physicalJustification ?? "",
-                  financialNotablePractice: activity.financialNotablePractice ?? "",
-                  financialJustification: activity.financialJustification ?? "",
                   startDate: toDateInput(activity.startDate),
                   endDate: toDateInput(activity.endDate),
                 }}

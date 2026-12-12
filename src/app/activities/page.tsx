@@ -5,7 +5,6 @@ import { requireManagerPage } from "@/lib/authz";
 import {
   formatCount,
   formatDateRange,
-  formatPeso,
   TYPE_LABEL,
 } from "@/lib/format";
 import { listActivities } from "@/lib/queries";
@@ -42,10 +41,10 @@ export default async function RegisterPage() {
         <EmptyState />
       ) : (
         <div className="surface anim-up overflow-x-auto" style={{ animationDelay: "0.05s" }}>
-          <table className="w-full min-w-[900px] text-sm">
+          <table className="w-full min-w-[780px] text-sm">
             <thead className="bg-[var(--header-bg)]">
               <tr className="border-b border-[var(--grid-line)] text-left">
-                {["Activity", "Dates", "Division", "Venue", "Type", "Physical", "Financial", "Status"].map((h) => (
+                {["Activity", "Dates", "Division", "Venue", "Type", "Physical", "Status"].map((h) => (
                   <th key={h} className="eyebrow px-3 py-3">
                     {h}
                   </th>
@@ -86,18 +85,6 @@ export default async function RegisterPage() {
                       ) : (
                         <span className="text-muted-foreground">
                           {a.physicalTarget ? `—/${formatCount(a.physicalTarget)}` : "—"}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 font-mono whitespace-nowrap tabular-nums">
-                      {v.financial ? (
-                        <span className={OUTCOME_STYLE[v.financial.outcome]}>
-                          <span aria-hidden="true">{OUTCOME_MARK[v.financial.outcome]}</span>{" "}
-                          {formatPeso(v.financial.accomplishment)}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">
-                          {a.financialTarget ? formatPeso(a.financialTarget) : "—"}
                         </span>
                       )}
                     </td>

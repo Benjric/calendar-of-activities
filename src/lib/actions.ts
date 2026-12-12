@@ -165,12 +165,7 @@ async function bookActivityAuthorized(
         participantCount: input.participantCount,
         type: input.type,
         performanceIndicator: input.performanceIndicator,
-        hasFinancialReq: input.hasFinancialReq,
-        sourceOfFund: input.hasFinancialReq ? input.sourceOfFund : undefined,
-        sourceOfFundOther:
-          input.sourceOfFund === "OTHER" ? input.sourceOfFundOther : undefined,
         physicalTarget: input.physicalTarget,
-        financialTarget: input.financialTarget,
         status: "PLANNED",
         createdById: userId,
         participants: {
@@ -240,9 +235,8 @@ export async function checkConflicts(input: {
  * Marks an activity Conducted and records the reporting figures.
  *
  * The narrative requirement is derived, not fixed: a Gain requires a Notable
- * Practice, a Gap requires a Justification, and Met requires neither. Each
- * dimension is judged on its own sign, so one submission can require a Notable
- * Practice for physical and a Justification for financial at the same time.
+ * Practice, a Gap requires a Justification, and Met requires neither. Only the
+ * physical dimension is reported; the office does not track financials.
  */
 export async function recordConducted(raw: unknown): Promise<ActionResult> {
   return guard(async (userId) =>
@@ -272,7 +266,6 @@ async function recordConductedAuthorized(
   if (targetError) errors.physicalTarget = targetError;
 
   const physical = computeVariance(input.physicalTarget, input.physicalAccomplishment);
-  const financial = computeVariance(input.financialTarget, input.financialAccomplishment);
 
   if (physical?.requiredNarrative === "notablePractice" && !input.physicalNotablePractice) {
     errors.physicalNotablePractice =
@@ -282,15 +275,6 @@ async function recordConductedAuthorized(
     errors.physicalJustification =
       "Physical accomplishment fell short of the target. A justification is required.";
   }
-  if (financial?.requiredNarrative === "notablePractice" && !input.financialNotablePractice) {
-    errors.financialNotablePractice =
-      "Financial accomplishment exceeded the target. Describe the notable practice.";
-  }
-  if (financial?.requiredNarrative === "justification" && !input.financialJustification) {
-    errors.financialJustification =
-      "Financial accomplishment fell short of the target. A justification is required.";
-  }
-
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   await prisma.$transaction(async (tx) => {
@@ -309,8 +293,6 @@ async function recordConductedAuthorized(
         ...(wasConducted ? {} : { conductedAt: new Date() }),
         physicalTarget: input.physicalTarget,
         physicalAccomplishment: input.physicalAccomplishment,
-        financialTarget: input.financialTarget,
-        financialAccomplishment: input.financialAccomplishment,
         // Clear the narrative that this dimension's sign does not call for, so a
         // Gap corrected into a Gain cannot leave a stale justification behind.
         physicalNotablePractice:
@@ -320,14 +302,6 @@ async function recordConductedAuthorized(
         physicalJustification:
           physical?.requiredNarrative === "justification"
             ? input.physicalJustification
-            : null,
-        financialNotablePractice:
-          financial?.requiredNarrative === "notablePractice"
-            ? input.financialNotablePractice
-            : null,
-        financialJustification:
-          financial?.requiredNarrative === "justification"
-            ? input.financialJustification
             : null,
       },
     });

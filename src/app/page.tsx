@@ -20,7 +20,7 @@ const FEATURES = [
   },
   {
     title: "Target against accomplishment",
-    body: "Physical and financial results, each with its own gain or gap.",
+    body: "What was achieved against the target, as a gain, a gap or met.",
     tint: "bg-[var(--status-conducted-bg)] text-[var(--status-conducted)]",
     icon: <path d="M4 20V11M10 20V4M16 20v-7M21 20H3" />,
   },

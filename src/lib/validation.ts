@@ -113,24 +113,13 @@ const optionalDecimal = z
 
 /** Office limits, below what the columns could hold. */
 export const MAX_PARTICIPANTS = 1_000;
-export const MAX_FINANCIAL_TARGET = 2_000_000;
 /** The most any other amount box accepts: what DECIMAL(14,2) can hold. */
 export const MAX_AMOUNT = 999_999_999_999.99;
 
-/** For labels and messages: "2,000,000". */
-export const MAX_FINANCIAL_TARGET_LABEL = MAX_FINANCIAL_TARGET.toLocaleString("en-US");
-
-/** A financial target: a valid amount, and no more than the office cap. */
-const financialTargetField = optionalDecimal.refine(
-  (v) => v === undefined || Number(v) <= MAX_FINANCIAL_TARGET,
-  `The financial target can be at most ₱${MAX_FINANCIAL_TARGET_LABEL}`,
-);
-
 /**
- * Accomplishments take the same office limits as targets. They may exceed
- * their own target (that is a Gain), but not the limit itself: more people
- * than any activity may hold, or more money than any target may set, is a
- * typo, not an achievement.
+ * An accomplishment takes the same office limit as its target. It may exceed
+ * its own target (that is a Gain), but not the limit itself: more people than
+ * any activity may hold is a typo, not an achievement.
  */
 const physicalAccomplishmentField = optionalDecimal
   .refine((v) => v === undefined || /^\d+$/.test(v), "Enter a whole number of people")
@@ -139,11 +128,6 @@ const physicalAccomplishmentField = optionalDecimal
     "No more than 1,000 people",
   );
 
-const financialAccomplishmentField = optionalDecimal.refine(
-  (v) => v === undefined || Number(v) <= MAX_FINANCIAL_TARGET,
-  `The financial accomplishment can be at most ₱${MAX_FINANCIAL_TARGET_LABEL}`,
-);
-
 function firstError(schema: z.ZodType, value: string): string | undefined {
   const r = schema.safeParse(value);
   return r.success ? undefined : r.error.issues[0]?.message;
@@ -151,7 +135,6 @@ function firstError(schema: z.ZodType, value: string): string | undefined {
 
 /** The same rules, for a form to check a field before submitting. */
 export const decimalError = (value: string) => firstError(optionalDecimal, value);
-export const financialTargetError = (value: string) => firstError(financialTargetField, value);
 
 /**
  * A performance indicator names what is measured ("No. of school heads
@@ -262,12 +245,7 @@ export const bookingSchema = z
       const message = performanceIndicatorError(v ?? "");
       if (message) ctx.addIssue({ code: "custom", message });
     }),
-    hasFinancialReq: z.boolean().default(false),
-    sourceOfFund: z.enum(["MOOE", "HRTD", "PSF", "OTHER"]).optional(),
-    sourceOfFundOther: freeTextMax(LIMITS.name),
-
     physicalTarget: optionalDecimal,
-    financialTarget: financialTargetField,
 
     /** Conflict kinds the user explicitly chose to proceed past. */
     acknowledgedConflicts: z.array(z.enum(["DATE", "VENUE", "PARTICIPANT"])).default([]),
@@ -276,14 +254,6 @@ export const bookingSchema = z
     message: "The end date cannot fall before the start date",
     path: ["endDate"],
   })
-  .refine((v) => !v.hasFinancialReq || Boolean(v.sourceOfFund), {
-    message: "Select a source of fund",
-    path: ["sourceOfFund"],
-  })
-  .refine(
-    (v) => v.sourceOfFund !== "OTHER" || Boolean(v.sourceOfFundOther),
-    { message: "Name the other fund source", path: ["sourceOfFundOther"] },
-  )
   .superRefine((v, ctx) => {
     const message = physicalTargetError(v.physicalTarget ?? "", v.participantCount);
     if (message) ctx.addIssue({ code: "custom", path: ["physicalTarget"], message });
@@ -302,12 +272,8 @@ export const conductedSchema = z.object({
   activityId: idString,
   physicalTarget: optionalDecimal,
   physicalAccomplishment: physicalAccomplishmentField,
-  financialTarget: financialTargetField,
-  financialAccomplishment: financialAccomplishmentField,
   physicalNotablePractice: freeTextMax(LIMITS.narrative),
   physicalJustification: freeTextMax(LIMITS.narrative),
-  financialNotablePractice: freeTextMax(LIMITS.narrative),
-  financialJustification: freeTextMax(LIMITS.narrative),
 });
 
 export const rescheduleSchema = z
