@@ -32,8 +32,7 @@ export default async function ArchivePage() {
     return {
       id: a.id,
       title: a.title,
-      type: TYPE_LABEL[a.type],
-      typeKey: a.type,
+      type: a.type ? TYPE_LABEL[a.type] : null,
       dropped: a.archivedAt ? formatDate(a.archivedAt) : null,
       dates: formatDateRange(a.startDate, a.endDate),
       venue: a.venue?.name ?? null,

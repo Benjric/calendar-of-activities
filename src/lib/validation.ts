@@ -137,21 +137,6 @@ function firstError(schema: z.ZodType, value: string): string | undefined {
 export const decimalError = (value: string) => firstError(optionalDecimal, value);
 
 /**
- * A performance indicator names what is measured ("No. of school heads
- * trained"), so it must contain words, not only digits, and stay short enough
- * to read on a card.
- */
-export const MAX_INDICATOR_LENGTH = 150;
-
-export function performanceIndicatorError(value: string): string | undefined {
-  const v = value.trim();
-  if (v === "") return undefined;
-  if (v.length > MAX_INDICATOR_LENGTH) return "Keep it to 150 characters or fewer";
-  if (!/\p{L}/u.test(v)) return "Describe what is measured, e.g. No. of school heads trained";
-  return undefined;
-}
-
-/**
  * A person's name: letters in any language (ñ, é…), spaces, and the
  * punctuation real names use — "Ma. Teresa", "Dela Cruz-Santos", "O'Neil",
  * "Reyes, Jr." No digits or other symbols.
@@ -240,23 +225,12 @@ export const bookingSchema = z
       .transform((v) => (v === undefined ? undefined : Number(v)))
       .refine((v) => v === undefined || v <= MAX_PARTICIPANTS, "No more than 1,000 participants"),
 
-    type: z.enum(["LND", "NON_LND"]),
-    performanceIndicator: freeTextMax(MAX_INDICATOR_LENGTH, DIGIT_RUN.indicator).superRefine((v, ctx) => {
-      const message = performanceIndicatorError(v ?? "");
-      if (message) ctx.addIssue({ code: "custom", message });
-    }),
-    physicalTarget: optionalDecimal,
-
     /** Conflict kinds the user explicitly chose to proceed past. */
     acknowledgedConflicts: z.array(z.enum(["DATE", "VENUE", "PARTICIPANT"])).default([]),
   })
   .refine((v) => v.endDate >= v.startDate, {
     message: "The end date cannot fall before the start date",
     path: ["endDate"],
-  })
-  .superRefine((v, ctx) => {
-    const message = physicalTargetError(v.physicalTarget ?? "", v.participantCount);
-    if (message) ctx.addIssue({ code: "custom", path: ["physicalTarget"], message });
   });
 
 export type BookingInput = z.infer<typeof bookingSchema>;

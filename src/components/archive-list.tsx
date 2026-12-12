@@ -10,8 +10,8 @@ import { LIMITS } from "@/lib/validation";
 export interface ArchiveItem {
   id: string;
   title: string;
-  type: string;
-  typeKey: "LND" | "NON_LND";
+  /** "L&D" / "Non-L&D" for older activities; new bookings have no type. */
+  type: string | null;
   dropped: string | null;
   dates: string;
   venue: string | null;
@@ -20,17 +20,10 @@ export interface ArchiveItem {
   by: string | null;
 }
 
-type TypeTab = "ALL" | "LND" | "NON_LND";
-const TABS: { key: TypeTab; label: string }[] = [
-  { key: "ALL", label: "All" },
-  { key: "LND", label: "L&D" },
-  { key: "NON_LND", label: "Non-L&D" },
-];
-
 /**
  * The archive as a table, one row per dropped activity: what it was, when and
- * where it would have run, why it was dropped, and by whom. Search and the
- * type tabs filter in place — the whole archive is already on the page.
+ * where it would have run, why it was dropped, and by whom. Search filters in
+ * place — the whole archive is already on the page.
  * Restoring puts the activity back on the calendar as Planned; a toast
  * confirms it, and the row leaves once the server has re-rendered.
  */
@@ -44,7 +37,6 @@ export function ArchiveList({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState<TypeTab>("ALL");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ title: string; n: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +50,7 @@ export function ArchiveList({
   }, [toast]);
 
   const query = q.trim().toLowerCase();
-  const searched = query
+  const shown = query
     ? items.filter((a) =>
         [a.title, a.dates, a.venue ?? "", a.division ?? "", a.reason ?? "", a.by ?? ""]
           .join(" ")
@@ -66,7 +58,6 @@ export function ArchiveList({
           .includes(query),
       )
     : items;
-  const shown = tab === "ALL" ? searched : searched.filter((a) => a.typeKey === tab);
 
   function restore(a: ArchiveItem) {
     setError(null);
@@ -107,28 +98,9 @@ export function ArchiveList({
 
       <section className="surface anim-up overflow-hidden" style={{ animationDelay: "0.05s" }}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-1 rounded-xl bg-[var(--subtle)] p-1">
-            {TABS.map((t) => {
-              const on = tab === t.key;
-              const n = t.key === "ALL" ? searched.length : searched.filter((a) => a.typeKey === t.key).length;
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setTab(t.key)}
-                  aria-pressed={on}
-                  className={`press flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 ${
-                    on
-                      ? "bg-card text-foreground shadow-[0_1px_2px_rgb(15_23_42/0.08)]"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {t.label}
-                  <span className="tabular-nums opacity-70">{n}</span>
-                </button>
-              );
-            })}
-          </div>
+          <span className="text-sm font-semibold text-muted-foreground tabular-nums">
+            {shown.length} {shown.length === 1 ? "activity" : "activities"}
+          </span>
 
           <label className="flex h-9 w-[260px] items-center gap-2 rounded-lg border border-[var(--input)] bg-card px-2.5 focus-within:border-primary">
             <span className="sr-only">Search the archive</span>
@@ -180,7 +152,7 @@ export function ArchiveList({
                         {a.title}
                       </Link>
                       <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
-                        <span className="rounded-md border border-border px-1.5 text-xs">{a.type}</span>
+                        {a.type && <span className="rounded-md border border-border px-1.5 text-xs">{a.type}</span>}
                         {a.division}
                       </span>
                     </td>

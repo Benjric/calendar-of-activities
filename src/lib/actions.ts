@@ -163,9 +163,6 @@ async function bookActivityAuthorized(
         leadDivisionId: leadDivision?.id,
         focalPersonId: focalPerson?.id,
         participantCount: input.participantCount,
-        type: input.type,
-        performanceIndicator: input.performanceIndicator,
-        physicalTarget: input.physicalTarget,
         status: "PLANNED",
         createdById: userId,
         participants: {

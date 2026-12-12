@@ -5,7 +5,6 @@ import { requireManagerPage } from "@/lib/authz";
 import {
   formatCount,
   formatDateRange,
-  TYPE_LABEL,
 } from "@/lib/format";
 import { listActivities } from "@/lib/queries";
 import { computeActivityVariance } from "@/lib/variance";
@@ -41,10 +40,10 @@ export default async function RegisterPage() {
         <EmptyState />
       ) : (
         <div className="surface anim-up overflow-x-auto" style={{ animationDelay: "0.05s" }}>
-          <table className="w-full min-w-[780px] text-sm">
+          <table className="w-full min-w-[680px] text-sm">
             <thead className="bg-[var(--header-bg)]">
               <tr className="border-b border-[var(--grid-line)] text-left">
-                {["Activity", "Dates", "Division", "Venue", "Type", "Physical", "Status"].map((h) => (
+                {["Activity", "Dates", "Division", "Venue", "Physical", "Status"].map((h) => (
                   <th key={h} className="eyebrow px-3 py-3">
                     {h}
                   </th>
@@ -71,11 +70,6 @@ export default async function RegisterPage() {
                       {a.leadDivision?.acronym ?? a.leadDivision?.name ?? "—"}
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground">{a.venue?.name ?? "—"}</td>
-                    <td className="px-3 py-2.5">
-                      <span className="rounded border border-[var(--grid-line)] px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        {TYPE_LABEL[a.type]}
-                      </span>
-                    </td>
                     <td className="px-3 py-2.5 font-mono whitespace-nowrap tabular-nums">
                       {v.physical ? (
                         <span className={OUTCOME_STYLE[v.physical.outcome]}>

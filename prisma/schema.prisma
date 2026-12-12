@@ -165,8 +165,8 @@ model Activity {
   leadDivisionId String?
   focalPersonId  String?
 
-  // --- Step 6: Financials & classification ---
-  type                 ActivityType
+  // --- Classification (no longer asked at booking; older rows have it) ---
+  type                 ActivityType?
   performanceIndicator String?
   hasFinancialReq      Boolean       @default(false)
   sourceOfFund         SourceOfFund?

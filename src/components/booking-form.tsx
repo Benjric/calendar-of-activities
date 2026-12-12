@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
-import { AmountInput } from "@/components/amount-input";
 import { CollisionChecks } from "@/components/collision-checks";
 import { ConflictAlert } from "@/components/conflict-alert";
 import { DivisionCombobox } from "@/components/division-combobox";
@@ -18,13 +17,9 @@ import type { ConflictResult } from "@/lib/conflicts";
 import { dayCount, formatDateRange, parseDateInput } from "@/lib/format";
 import {
   cleanFreeText,
-  DIGIT_RUN,
   LIMITS,
-  MAX_INDICATOR_LENGTH,
   MAX_PARTICIPANTS,
-  performanceIndicatorError,
   personNameError,
-  physicalTargetError,
 } from "@/lib/validation";
 
 type ConflictKind = ConflictResult["kind"];
@@ -47,8 +42,9 @@ const STEPS = [
   { n: 3, label: "Venue" },
   { n: 4, label: "Participants" },
   { n: 5, label: "Admin" },
-  { n: 6, label: "Classification" },
 ] as const;
+
+const LAST_STEP = STEPS.length;
 
 export function BookingForm({ lookups }: { lookups: Lookups }) {
   const router = useRouter();
@@ -65,13 +61,8 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
   const [endDate, setEndDate] = useState("");
   const [venueName, setVenueName] = useState("");
   const [participantCount, setParticipantCount] = useState("");
-  /** The head count from Step 4, which caps the physical target in Step 6. */
-  const headcount = /^\d+$/.test(participantCount.trim()) ? Number(participantCount) : null;
   const [leadDivisionName, setLeadDivisionName] = useState("");
   const [focalPersonName, setFocalPersonName] = useState("");
-  const [type, setType] = useState<"LND" | "NON_LND">("LND");
-  const [performanceIndicator, setPerformanceIndicator] = useState("");
-  const [physicalTarget, setPhysicalTarget] = useState("");
 
   // Live conflict state
   const [conflicts, setConflicts] = useState<ConflictResult[]>([]);
@@ -144,22 +135,16 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
       const fp = personNameError(focalPersonName);
       if (fp) e.focalPersonName = fp;
     }
-    if (n === 6) {
-      const pi = performanceIndicatorError(performanceIndicator);
-      if (pi) e.performanceIndicator = pi;
-      const pt = physicalTargetError(physicalTarget, headcount);
-      if (pt) e.physicalTarget = pt;
-    }
     setErrors(e);
     return Object.keys(e).length === 0;
   }
 
   function next() {
-    if (validateStep(step)) setStep((s) => Math.min(6, s + 1));
+    if (validateStep(step)) setStep((s) => Math.min(LAST_STEP, s + 1));
   }
 
   function submit() {
-    if (!validateStep(6)) return;
+    if (!validateStep(LAST_STEP)) return;
     setSubmitError(null);
 
     startTransition(async () => {
@@ -172,9 +157,6 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
         leadDivisionName,
         focalPersonName,
         participantCount,
-        type,
-        performanceIndicator,
-        physicalTarget,
         acknowledgedConflicts: acknowledged,
       });
 
@@ -241,7 +223,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
           amber when a collision was continued past, red while one is open. */}
       <ol
         aria-label="Booking steps"
-        className="surface anim-up m-0 grid list-none grid-cols-3 gap-x-2 gap-y-4 px-5 py-[18px] sm:grid-cols-6"
+        className="surface anim-up m-0 grid list-none grid-cols-3 gap-x-2 gap-y-4 px-5 py-[18px] sm:grid-cols-5"
         style={{ animationDelay: "0.05s" }}
       >
         {STEPS.map((s) => {
@@ -454,31 +436,6 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                     />
                   </Field>
                 </div>
-              </Section>
-            )}
-
-            {step === 6 && (
-              <Section title="Classification & target" hint="The target recorded now is what accomplishment is measured against later.">
-                <Field label="Type" required>
-                  <Segmented
-                    value={type}
-                    onChange={(v) => setType(v as "LND" | "NON_LND")}
-                    options={[
-                      { value: "LND", label: "L&D" },
-                      { value: "NON_LND", label: "Non-L&D" },
-                    ]}
-                  />
-                </Field>
-
-                <Field label="Performance Indicator" error={errors.performanceIndicator}>
-                  <input value={performanceIndicator} onChange={(e) => setPerformanceIndicator(cleanFreeText(e.currentTarget.value, DIGIT_RUN.indicator))} maxLength={MAX_INDICATOR_LENGTH} placeholder="e.g. No. of school heads trained" className="field-input" />
-                </Field>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Physical target (people)" error={errors.physicalTarget}>
-                    <AmountInput value={physicalTarget} onValueChange={setPhysicalTarget} max={headcount ?? MAX_PARTICIPANTS} decimals={0} placeholder={headcount !== null ? `Up to ${headcount}` : "Up to 1,000"} className="field-input tabular-nums" />
-                  </Field>
-                </div>
 
                 {/* Outstanding conflicts summary before the save. */}
                 {unresolved.length > 0 && (
@@ -511,7 +468,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
             ) : (
               <span />
             )}
-            {step < 6 ? (
+            {step < LAST_STEP ? (
               <button type="button" onClick={next} className="btn-primary">
                 Next: {nextLabel}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="arr size-4"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -584,41 +541,6 @@ function Field({ label, error, required, children }: { label: string; error?: st
       {children}
       {error && <span className="anim-open mt-1.5 block text-[13px] font-medium text-[var(--conflict-text)]">{error}</span>}
     </label>
-  );
-}
-
-/** A row of mutually exclusive choices, styled like the mockup's option cards. */
-function Segmented({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <span role="radiogroup" className="flex flex-wrap gap-2">
-      {options.map((o) => {
-        const on = value === o.value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(o.value)}
-            className={`press min-h-11 rounded-[10px] border-[1.5px] px-4 text-[15px] font-semibold transition-[border-color,background-color,box-shadow] duration-200 ${
-              on
-                ? "border-primary bg-[var(--primary-tint)] text-primary shadow-[0_0_0_3px_rgb(29_78_216/0.12)]"
-                : "border-border bg-card hover:border-[var(--meter-target)]"
-            }`}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </span>
   );
 }
 

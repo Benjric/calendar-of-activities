@@ -28,7 +28,7 @@ export function SelectedActivity({
     { label: "Venue", value: activity.venue?.name ?? "—" },
     { label: "Lead Division", value: activity.leadDivision?.name ?? "—" },
     { label: "Focal Person", value: activity.focalPerson?.fullName ?? "—" },
-    { label: "Type", value: TYPE_LABEL[activity.type] },
+    ...(activity.type ? [{ label: "Type", value: TYPE_LABEL[activity.type] }] : []),
     {
       label: "Participants",
       value:

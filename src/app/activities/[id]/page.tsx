@@ -56,11 +56,13 @@ export default async function ActivityPage({
   const facts = [
     { label: "Dates", value: `${formatDateRange(activity.startDate, activity.endDate)} · ${days} ${days === 1 ? "day" : "days"}` },
     { label: "Venue", value: activity.venue?.name ?? "—" },
-    { label: "Type", value: TYPE_LABEL[activity.type] },
+    ...(activity.type ? [{ label: "Type", value: TYPE_LABEL[activity.type] }] : []),
     { label: "Lead Division", value: activity.leadDivision?.name ?? "—" },
     { label: "Focal Person", value: activity.focalPerson?.fullName ?? "—" },
     { label: "Program", value: activity.program?.name ?? "—" },
-    { label: "Performance Indicator", value: activity.performanceIndicator ?? "—" },
+    ...(activity.performanceIndicator
+      ? [{ label: "Performance Indicator", value: activity.performanceIndicator }]
+      : []),
   ];
 
   const details = (
