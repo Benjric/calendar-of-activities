@@ -164,6 +164,29 @@ export async function listAccounts() {
 }
 
 /**
+ * Self-registrations still waiting on their emailed code. Listed separately so
+ * an Administrator can let someone in when the code never reaches them — a
+ * strict office mail filter is enough to strand a sign-up otherwise.
+ */
+export type PendingRegistration = Awaited<
+  ReturnType<typeof listPendingRegistrations>
+>[number];
+
+export async function listPendingRegistrations() {
+  return prisma.user.findMany({
+    where: { emailVerified: null },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
+      verificationCode: { select: { lastSentAt: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+/**
  * Lookups for the account form. People already holding an account are still
  * listed, so an existing link keeps rendering its own name; the form marks
  * which are taken.

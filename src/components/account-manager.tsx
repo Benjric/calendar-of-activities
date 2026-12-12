@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useState, useTransition } from "react";
 
 import {
+  approveRegistration,
   createAccount,
+  discardRegistration,
   resetAccountPassword,
   setAccountActive,
   updateAccount,
@@ -35,6 +37,15 @@ export interface AccountRow {
   personLabel: string | null;
 }
 
+/** A self-registration that has not entered its emailed code yet. */
+export interface PendingRow {
+  id: string;
+  name: string | null;
+  email: string;
+  createdAt: string;
+  lastSentAt: string | null;
+}
+
 interface Lookups {
   divisions: { id: string; name: string; acronym: string | null }[];
   people: { id: string; fullName: string; takenBy: string | null }[];
@@ -42,6 +53,8 @@ interface Lookups {
 
 interface Props {
   accounts: AccountRow[];
+  /** Sign-ups whose code may never have arrived; an Administrator can let them in. */
+  signups: PendingRow[];
   lookups: Lookups;
   /** The signed-in Administrator, so the screen can mark and protect their row. */
   currentUserId: string;
@@ -83,7 +96,7 @@ type Panel =
   | { kind: "edit"; id: string }
   | { kind: "password"; id: string };
 
-export function AccountManager({ accounts, lookups, currentUserId }: Props) {
+export function AccountManager({ accounts, signups, lookups, currentUserId }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [panel, setPanel] = useState<Panel>({ kind: "none" });
@@ -230,6 +243,23 @@ export function AccountManager({ accounts, lookups, currentUserId }: Props) {
     });
   }
 
+  function handleSignup(signup: PendingRow, approve: boolean) {
+    if (
+      !approve &&
+      !window.confirm(`Remove the sign-up for ${signup.email}? They can register again later.`)
+    ) {
+      return;
+    }
+    setNotice(null);
+    startTransition(async () => {
+      const r = approve
+        ? await approveRegistration({ userId: signup.id })
+        : await discardRegistration({ userId: signup.id });
+      showNotice(r.ok, r.message ?? (r.ok ? "Done." : "That did not work."));
+      if (r.ok) router.refresh();
+    });
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -324,6 +354,55 @@ export function AccountManager({ accounts, lookups, currentUserId }: Props) {
             />
           </div>
         </div>
+      )}
+
+      {signups.length > 0 && (
+        <section
+          aria-labelledby="pending-signups"
+          className="surface border-[var(--status-planned)]/40 p-4"
+        >
+          <h2 id="pending-signups" className="text-sm font-semibold">
+            Waiting for email verification ({signups.length})
+          </h2>
+          <p className="mt-1 max-w-prose text-[13px] text-muted-foreground">
+            These people signed up but haven&apos;t entered their emailed code.
+            If the code never reached them — office mail filters can hold it
+            back — approve them here and they can sign in with the password
+            they chose, as a Viewer.
+          </p>
+          <ul className="mt-3 divide-y divide-[var(--grid-line)]">
+            {signups.map((s) => (
+              <li
+                key={s.id}
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{s.name ?? "—"}</p>
+                  <p className="truncate font-mono text-[13px] text-muted-foreground">
+                    {s.email}
+                  </p>
+                  <p className="text-[12px] text-muted-foreground">
+                    Signed up {formatWhen(s.createdAt)}
+                    {s.lastSentAt ? ` · last code sent ${formatWhen(s.lastSentAt)}` : ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <RowButton onClick={() => handleSignup(s, false)} disabled={pending} destructive>
+                    Remove
+                  </RowButton>
+                  <button
+                    type="button"
+                    onClick={() => handleSignup(s, true)}
+                    disabled={pending}
+                    className="rounded-md bg-primary px-2.5 py-1 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Approve
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <div className="surface overflow-x-auto">
@@ -641,6 +720,17 @@ function AccountFields({
       </label>
     </div>
   );
+}
+
+/** "12 Dec, 11:46 AM" in Manila time, where the office is. */
+function formatWhen(iso: string) {
+  return new Date(iso).toLocaleString("en-PH", {
+    timeZone: "Asia/Manila",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 function FieldError({ message }: { message?: string }) {

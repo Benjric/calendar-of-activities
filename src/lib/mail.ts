@@ -70,11 +70,21 @@ export async function sendVerificationCode(
     return;
   }
 
-  await getTransporter().sendMail({
+  const info = await getTransporter().sendMail({
     from: process.env.MAIL_FROM || `Calendar of Activities <${process.env.SMTP_USER}>`,
     to,
     subject,
     text,
     html,
+  });
+
+  // The mail server's own answer, without the address: when a code "never
+  // arrives", this tells whether it left us (accepted) or was refused here.
+  console.info("[mail] verification code sent", {
+    domain: to.split("@")[1],
+    accepted: info.accepted.length,
+    rejected: info.rejected.length,
+    response: info.response,
+    messageId: info.messageId,
   });
 }

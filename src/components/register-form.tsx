@@ -182,6 +182,7 @@ export function RegisterForm({
           ) : (
             <p id="code-hint" className="text-sm text-muted-foreground">
               Check your inbox (and spam folder) for a 6-digit code. It expires in 10 minutes.
+              Not arriving? Your administrator can approve your sign-up from Accounts.
             </p>
           )}
         </div>

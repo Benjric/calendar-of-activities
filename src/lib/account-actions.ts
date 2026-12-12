@@ -7,6 +7,7 @@ import { AuthorizationError, requireAdminAction } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import {
   createAccountSchema,
+  pendingRegistrationSchema,
   resetPasswordSchema,
   setAccountActiveSchema,
   updateAccountSchema,
@@ -250,6 +251,67 @@ export async function setAccountActive(raw: unknown): Promise<AccountActionResul
         ? `${target.email} can sign in again.`
         : `${target.email} can no longer sign in.`,
     };
+  });
+}
+
+/**
+ * Lets a self-registration in without its emailed code. The Administrator
+ * vouches for the address instead, exactly as when they create an account —
+ * for when the code is stopped by the recipient's mail filter.
+ */
+export async function approveRegistration(raw: unknown): Promise<AccountActionResult> {
+  return guard(async () => {
+    const parsed = pendingRegistrationSchema.safeParse(raw);
+    if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
+
+    const { userId } = parsed.data;
+
+    const target = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, emailVerified: true },
+    });
+    if (!target) return { ok: false, message: "That sign-up no longer exists." };
+    if (target.emailVerified) {
+      return { ok: true, userId, message: `${target.email} is already verified.` };
+    }
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: userId },
+        data: { emailVerified: new Date(), isActive: true },
+      }),
+      prisma.emailVerificationCode.deleteMany({ where: { userId } }),
+    ]);
+
+    revalidatePath("/accounts");
+    return {
+      ok: true,
+      userId,
+      message: `${target.email} can now sign in with the password they chose.`,
+    };
+  });
+}
+
+/**
+ * Removes a sign-up that never verified. Safe to delete outright, unlike a
+ * real account: it could never sign in, so nothing references it.
+ */
+export async function discardRegistration(raw: unknown): Promise<AccountActionResult> {
+  return guard(async () => {
+    const parsed = pendingRegistrationSchema.safeParse(raw);
+    if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
+
+    const { userId } = parsed.data;
+
+    const removed = await prisma.user.deleteMany({
+      where: { id: userId, emailVerified: null },
+    });
+    if (removed.count === 0) {
+      return { ok: false, message: "That sign-up no longer exists or was already approved." };
+    }
+
+    revalidatePath("/accounts");
+    return { ok: true, message: "Sign-up removed." };
   });
 }
 

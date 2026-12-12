@@ -1,6 +1,14 @@
-import { AccountManager, type AccountRow } from "@/components/account-manager";
+import {
+  AccountManager,
+  type AccountRow,
+  type PendingRow,
+} from "@/components/account-manager";
 import { requireAdminPage } from "@/lib/authz";
-import { getAccountLookups, listAccounts } from "@/lib/queries";
+import {
+  getAccountLookups,
+  listAccounts,
+  listPendingRegistrations,
+} from "@/lib/queries";
 
 /**
  * Accounts — Administrator only.
@@ -14,10 +22,19 @@ export const dynamic = "force-dynamic";
 export default async function AccountsPage() {
   const admin = await requireAdminPage();
 
-  const [accounts, lookups] = await Promise.all([
+  const [accounts, lookups, pendingSignups] = await Promise.all([
     listAccounts(),
     getAccountLookups(),
+    listPendingRegistrations(),
   ]);
+
+  const pending: PendingRow[] = pendingSignups.map((p) => ({
+    id: p.id,
+    name: p.name,
+    email: p.email,
+    createdAt: p.createdAt.toISOString(),
+    lastSentAt: p.verificationCode?.lastSentAt.toISOString() ?? null,
+  }));
 
   // Flattened here rather than in the Client Component: `Date` and nested
   // relations are needlessly heavy to hand across the boundary.
@@ -37,6 +54,11 @@ export default async function AccountsPage() {
   }));
 
   return (
-    <AccountManager accounts={rows} lookups={lookups} currentUserId={admin.id} />
+    <AccountManager
+      accounts={rows}
+      signups={pending}
+      lookups={lookups}
+      currentUserId={admin.id}
+    />
   );
 }

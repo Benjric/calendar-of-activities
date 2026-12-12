@@ -318,6 +318,11 @@ export const setAccountActiveSchema = z.object({
   isActive: z.boolean(),
 });
 
+/** Approving or discarding a self-registration still waiting on its code. */
+export const pendingRegistrationSchema = z.object({
+  userId: idString,
+});
+
 /**
  * Self-registration. No role field: whoever registers gets the default
  * (Viewer), and only an Administrator can raise it.
