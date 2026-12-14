@@ -231,16 +231,16 @@ export default async function ActivityPage({
 
           {activity.reschedules.length > 0 && (
             <section
-              className="surface anim-up overflow-hidden max-lg:order-4"
+              className="surface anim-up overflow-hidden max-lg:order-2"
               style={{ animationDelay: "0.15s" }}
             >
-              <h2 className="border-b border-[var(--grid-line)] px-6 py-4 text-[19px]">
+              <h2 className="eyebrow border-b border-[var(--grid-line)] px-5 py-3 font-sans">
                 Catch-up Plan · {activity.reschedules.length}{" "}
                 {activity.reschedules.length === 1 ? "postponement" : "postponements"}
               </h2>
               <ul className="divide-y divide-[var(--grid-line)]">
                 {activity.reschedules.map((r) => (
-                  <li key={r.id} className="flex flex-col gap-1 px-6 py-3.5">
+                  <li key={r.id} className="flex flex-col gap-1 px-5 py-3.5">
                     <p className="flex flex-wrap items-center gap-2.5 text-[15px] tabular-nums">
                       <span className="text-[var(--faint-foreground)] line-through">
                         {formatDateRange(r.previousStartDate, r.previousEndDate)}
