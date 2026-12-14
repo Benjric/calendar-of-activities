@@ -220,15 +220,13 @@ export default async function ActivityPage({
         </div>
       )}
 
-      <div className="flex flex-wrap items-start gap-5">
-        <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-4">
+      {/* Two equal columns on a wide screen, one on a phone. Details lead on
+          the left; what can be done and who/what happened sit on the right. */}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
           <div className="anim-up" style={{ animationDelay: "0.05s" }}>
             {details}
           </div>
-
-          {participantsCard}
-
-          {historyCard}
 
           {activity.reschedules.length > 0 && (
             <section
@@ -274,7 +272,7 @@ export default async function ActivityPage({
         </div>
 
         <aside
-          className="anim-up flex min-w-0 flex-[1_1_300px] flex-col gap-3.5"
+          className="anim-up flex min-w-0 flex-col gap-4"
           style={{ animationDelay: "0.1s" }}
         >
           {/* Hiding this is presentation only — the Server Actions behind it
@@ -292,6 +290,9 @@ export default async function ActivityPage({
             </div>
           )}
 
+          {participantsCard}
+
+          {historyCard}
         </aside>
       </div>
     </div>
