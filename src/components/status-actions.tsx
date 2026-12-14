@@ -110,7 +110,7 @@ export function StatusActions({ activityId, status, initial }: Props) {
               router.refresh();
             })
           }
-          className="btn-ghost mt-3"
+          className="btn-ghost mt-3 w-full sm:w-auto"
         >
           {pending ? "Restoring…" : "Restore to calendar"}
         </button>

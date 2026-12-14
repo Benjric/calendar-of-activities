@@ -70,7 +70,7 @@ export default async function ActivityPage({
   );
 
   const participantsCard = (
-    <section className="surface overflow-hidden max-lg:order-4">
+    <section className="surface overflow-hidden max-lg:order-5">
       <h2 className="eyebrow border-b border-[var(--grid-line)] px-5 py-3 font-sans">
         Participants
       </h2>
@@ -126,7 +126,7 @@ export default async function ActivityPage({
   );
 
   const historyCard = canManage && (
-      <section className="surface flex flex-col gap-3 px-5 py-[18px] max-lg:order-5">
+      <section className="surface flex flex-col gap-3 px-5 py-[18px] max-lg:order-6">
         <h2 className="eyebrow font-sans">History</h2>
         {/* A thread rather than a list: these entries are one thing that
             happened repeatedly, and the order is the point. */}
@@ -225,13 +225,13 @@ export default async function ActivityPage({
           then the details, then who and what happened. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-5">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
-          <div className="anim-up max-lg:order-2" style={{ animationDelay: "0.05s" }}>
+          <div className="anim-up max-lg:order-3" style={{ animationDelay: "0.05s" }}>
             {details}
           </div>
 
           {activity.reschedules.length > 0 && (
             <section
-              className="surface anim-up overflow-hidden max-lg:order-3"
+              className="surface anim-up overflow-hidden max-lg:order-4"
               style={{ animationDelay: "0.15s" }}
             >
               <h2 className="border-b border-[var(--grid-line)] px-6 py-4 text-[19px]">
@@ -257,7 +257,7 @@ export default async function ActivityPage({
 
           {activity.reasonForDropping && (
             <section
-              className="anim-up rounded-2xl bg-[var(--status-dropped-wash)] px-5 py-4 max-lg:order-3"
+              className="anim-up rounded-2xl bg-[var(--status-dropped-wash)] px-5 py-4 max-lg:order-2"
               style={{ animationDelay: "0.2s" }}
             >
               <h2 className="eyebrow font-sans">Reason for dropping</h2>
