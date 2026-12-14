@@ -52,6 +52,7 @@ export default async function ActivityPage({
 
   const variance = computeActivityVariance(activity);
   const days = dayCount(activity.startDate, activity.endDate);
+  const conducted = activity.status === "CONDUCTED";
 
   const facts = [
     { label: "Dates", value: `${formatDateRange(activity.startDate, activity.endDate)} · ${days} ${days === 1 ? "day" : "days"}` },
@@ -135,8 +136,10 @@ export default async function ActivityPage({
 
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-4">
-          {/* Reporting figures are management data, not calendar data. */}
-          {canManage ? (
+          {/* Reporting figures are management data, not calendar data. A
+              conducted activity shows just its details here: the physical
+              readout and the Completion Report / MOV list are not wanted. */}
+          {canManage && !conducted ? (
             <VarianceReadout
               label="Physical"
               subtitle={activity.performanceIndicator ?? "Physical target"}
@@ -181,7 +184,7 @@ export default async function ActivityPage({
             </section>
           )}
 
-          {canManage && (
+          {canManage && !conducted && (
             <div className="anim-up" style={{ animationDelay: "0.2s" }}>
               <AttachmentList items={activity.attachments} />
             </div>
@@ -222,7 +225,7 @@ export default async function ActivityPage({
             </div>
           )}
 
-          {canManage && details}
+          {canManage && !conducted && details}
 
           <section className="surface overflow-hidden">
             <h2 className="eyebrow border-b border-[var(--grid-line)] px-5 py-3 font-sans">
