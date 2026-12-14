@@ -71,7 +71,11 @@ export async function sendVerificationCode(
   }
 
   const info = await getTransporter().sendMail({
-    from: process.env.MAIL_FROM || `iSCHEDULE <${process.env.SMTP_USER}>`,
+    // MAIL_FROM supplies only the address; the name shown is always the system's.
+    from: {
+      name: "iSCHEDULE",
+      address: process.env.MAIL_FROM?.match(/[^\s<>"]+@[^\s<>"]+/)?.[0] ?? process.env.SMTP_USER!,
+    },
     to,
     subject,
     text,
