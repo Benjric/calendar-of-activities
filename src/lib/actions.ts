@@ -303,15 +303,18 @@ async function recordConductedAuthorized(
       },
     });
 
-    await tx.statusHistory.create({
-      data: {
-        activityId: input.activityId,
-        fromStatus: before?.status,
-        toStatus: "CONDUCTED",
-        note: wasConducted ? "Accomplishment report updated" : undefined,
-        changedById: userId,
-      },
-    });
+    // Correcting a report on an already-Conducted activity is not a status
+    // change, so it leaves no history entry.
+    if (!wasConducted) {
+      await tx.statusHistory.create({
+        data: {
+          activityId: input.activityId,
+          fromStatus: before?.status,
+          toStatus: "CONDUCTED",
+          changedById: userId,
+        },
+      });
+    }
   });
 
   revalidatePath("/calendar");

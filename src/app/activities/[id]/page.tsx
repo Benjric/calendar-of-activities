@@ -80,6 +80,102 @@ export default async function ActivityPage({
     </section>
   );
 
+  const participantsCard = (
+    <section className="surface overflow-hidden">
+      <h2 className="eyebrow border-b border-[var(--grid-line)] px-5 py-3 font-sans">
+        Participants
+      </h2>
+      {/* New bookings record a head count; older ones may name people. */}
+      {activity.participantCount !== null && (
+        <p className="flex items-baseline gap-2 px-5 py-4">
+          <strong className="figure text-[28px] leading-none font-semibold">
+            {activity.participantCount}
+          </strong>
+          <span className="text-sm text-muted-foreground">
+            {activity.participantCount === 1 ? "participant" : "participants"} expected
+          </span>
+        </p>
+      )}
+      {activity.participants.length === 0 ? (
+        activity.participantCount === null && (
+          <p className="px-5 py-5 text-center text-sm text-muted-foreground">
+            Not recorded.
+          </p>
+        )
+      ) : (
+        <ul className="divide-y divide-[var(--grid-line)]">
+          {activity.participants.map((p) => (
+            <li key={p.id} className="flex items-center gap-2.5 px-5 py-2.5">
+              <span
+                aria-hidden="true"
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--avatar-bg)] text-xs font-bold text-[var(--avatar-foreground)]"
+              >
+                {p.person.fullName.charAt(0)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{p.person.fullName}</span>
+                {p.person.position && (
+                  <span className="block truncate text-xs text-muted-foreground">{p.person.position}</span>
+                )}
+              </span>
+              {p.person.division?.acronym && (
+                <span className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  {p.person.division.acronym}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+
+  // Re-saving a conducted activity once logged an "Accomplishment report
+  // updated" entry. It is not a status change, so it is left off the thread.
+  const history = activity.statusHistory.filter(
+    (h) => !(h.fromStatus === "CONDUCTED" && h.toStatus === "CONDUCTED"),
+  );
+
+  const historyCard = canManage && (
+      <section className="surface flex flex-col gap-3 px-5 py-[18px]">
+        <h2 className="eyebrow font-sans">History</h2>
+        {/* A thread rather than a list: these entries are one thing that
+            happened repeatedly, and the order is the point. */}
+        <ol className="flex flex-col gap-3 text-sm">
+          {history.map((h, i) => (
+            <li
+              key={h.id}
+              className="anim-up relative flex gap-2.5"
+              style={{ animationDelay: `${(0.2 + i * 0.06).toFixed(2)}s` }}
+            >
+              {i < history.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-4 -bottom-4 left-[4.5px] w-px bg-[var(--grid-line)]"
+                />
+              )}
+              <span
+                aria-hidden="true"
+                className={`relative mt-[5px] size-2.5 shrink-0 rounded-full ${STATUS_DOT[h.toStatus]}`}
+              />
+              <span>
+                <strong>
+                  {h.fromStatus === h.toStatus ? "" : h.fromStatus ? `${STATUS_LABEL[h.fromStatus]} → ` : "Booked · "}
+                  {STATUS_LABEL[h.toStatus]}
+                </strong>
+                <span className="block text-xs text-muted-foreground tabular-nums">
+                  {formatDate(h.changedAt)}
+                </span>
+                {h.note && (
+                  <span className="mt-0.5 block text-[var(--body-muted)]">{h.note}</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+  );
+
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
       <BookedToast title={activity.title} conflicts={activity.conflictOverrides.length} />
@@ -158,6 +254,10 @@ export default async function ActivityPage({
             </div>
           )}
 
+          {conducted && participantsCard}
+
+          {conducted && historyCard}
+
           {activity.reschedules.length > 0 && (
             <section
               className="surface anim-up overflow-hidden"
@@ -227,93 +327,9 @@ export default async function ActivityPage({
 
           {canManage && !conducted && details}
 
-          <section className="surface overflow-hidden">
-            <h2 className="eyebrow border-b border-[var(--grid-line)] px-5 py-3 font-sans">
-              Participants
-            </h2>
-            {/* New bookings record a head count; older ones may name people. */}
-            {activity.participantCount !== null && (
-              <p className="flex items-baseline gap-2 px-5 py-4">
-                <strong className="figure text-[28px] leading-none font-semibold">
-                  {activity.participantCount}
-                </strong>
-                <span className="text-sm text-muted-foreground">
-                  {activity.participantCount === 1 ? "participant" : "participants"} expected
-                </span>
-              </p>
-            )}
-            {activity.participants.length === 0 ? (
-              activity.participantCount === null && (
-                <p className="px-5 py-5 text-center text-sm text-muted-foreground">
-                  Not recorded.
-                </p>
-              )
-            ) : (
-              <ul className="divide-y divide-[var(--grid-line)]">
-                {activity.participants.map((p) => (
-                  <li key={p.id} className="flex items-center gap-2.5 px-5 py-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--avatar-bg)] text-xs font-bold text-[var(--avatar-foreground)]"
-                    >
-                      {p.person.fullName.charAt(0)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{p.person.fullName}</span>
-                      {p.person.position && (
-                        <span className="block truncate text-xs text-muted-foreground">{p.person.position}</span>
-                      )}
-                    </span>
-                    {p.person.division?.acronym && (
-                      <span className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        {p.person.division.acronym}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          {!conducted && participantsCard}
 
-          {canManage && (
-            <section className="surface flex flex-col gap-3 px-5 py-[18px]">
-              <h2 className="eyebrow font-sans">History</h2>
-              {/* A thread rather than a list: these entries are one thing that
-                  happened repeatedly, and the order is the point. */}
-              <ol className="flex flex-col gap-3 text-sm">
-                {activity.statusHistory.map((h, i) => (
-                  <li
-                    key={h.id}
-                    className="anim-up relative flex gap-2.5"
-                    style={{ animationDelay: `${(0.2 + i * 0.06).toFixed(2)}s` }}
-                  >
-                    {i < activity.statusHistory.length - 1 && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-4 -bottom-4 left-[4.5px] w-px bg-[var(--grid-line)]"
-                      />
-                    )}
-                    <span
-                      aria-hidden="true"
-                      className={`relative mt-[5px] size-2.5 shrink-0 rounded-full ${STATUS_DOT[h.toStatus]}`}
-                    />
-                    <span>
-                      <strong>
-                        {h.fromStatus === h.toStatus ? "" : h.fromStatus ? `${STATUS_LABEL[h.fromStatus]} → ` : "Booked · "}
-                        {STATUS_LABEL[h.toStatus]}
-                      </strong>
-                      <span className="block text-xs text-muted-foreground tabular-nums">
-                        {formatDate(h.changedAt)}
-                      </span>
-                      {h.note && (
-                        <span className="mt-0.5 block text-[var(--body-muted)]">{h.note}</span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
+          {!conducted && historyCard}
         </aside>
       </div>
     </div>
