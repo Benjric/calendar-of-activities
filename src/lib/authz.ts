@@ -83,11 +83,13 @@ export async function requireManagerAction() {
 }
 
 /** For Server Actions that touch accounts. Throws rather than redirects. */
-export async function requireAdminAction() {
+export async function requireAdminAction(
+  deniedMessage = "Only Administrators can manage accounts.",
+) {
   const user = await getCurrentUser();
   if (!user) throw new AuthorizationError("You must be signed in.");
   if (!canManageAccounts(user.role)) {
-    throw new AuthorizationError("Only Administrators can manage accounts.");
+    throw new AuthorizationError(deniedMessage);
   }
   return user;
 }

@@ -350,3 +350,28 @@ export const verifyCodeSchema = z.object({
 export const resendCodeSchema = z.object({
   email: accountEmail,
 });
+
+/** Adding or editing a venue on the Venues screen. */
+const venueFields = {
+  name: requiredText(2, "Enter the venue's name", LIMITS.name),
+  location: freeTextMax(LIMITS.name),
+  // Arrives as text from the form; blank means "not recorded".
+  capacity: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? undefined : v))
+    .optional()
+    .refine((v) => v === undefined || /^\d+$/.test(v), "Enter a whole number")
+    .refine(
+      (v) => v === undefined || (Number(v) >= 1 && Number(v) <= 100000),
+      "Enter a number between 1 and 100,000",
+    )
+    .transform((v) => (v === undefined ? undefined : Number(v))),
+  isBookable: z.boolean(),
+};
+
+export const createVenueSchema = z.object(venueFields);
+
+export const updateVenueSchema = z.object({ venueId: idString, ...venueFields });
+
+export const deleteVenueSchema = z.object({ venueId: idString });

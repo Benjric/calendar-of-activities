@@ -18,7 +18,10 @@ const MANAGER_NAV = [
 ];
 
 /** Administrators only. Appended so the shared tabs keep their order. */
-const ADMIN_NAV = [{ href: "/accounts", label: "Accounts" }];
+const ADMIN_NAV = [
+  { href: "/venues", label: "Venues" },
+  { href: "/accounts", label: "Accounts" },
+];
 
 export function NavLinks({
   canManage,

@@ -267,3 +267,11 @@ export async function listDivisions() {
     orderBy: { name: "asc" },
   });
 }
+
+/** Every venue with how many activities use it, for the Venues screen. */
+export async function listVenuesWithUsage() {
+  return prisma.venue.findMany({
+    orderBy: { name: "asc" },
+    include: { _count: { select: { activities: true } } },
+  });
+}
