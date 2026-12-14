@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { AttachmentList } from "@/components/attachment-list";
 import { BookedToast } from "@/components/booked-toast";
 import { StatusActions } from "@/components/status-actions";
 import { StatusBadge } from "@/components/status-badge";
@@ -252,12 +251,6 @@ export default async function ActivityPage({
                 ))}
               </ul>
             </section>
-          )}
-
-          {canManage && !conducted && (
-            <div className="anim-up" style={{ animationDelay: "0.2s" }}>
-              <AttachmentList items={activity.attachments} />
-            </div>
           )}
 
           {activity.reasonForDropping && (

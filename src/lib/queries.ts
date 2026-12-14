@@ -70,7 +70,6 @@ export async function getActivity(id: string) {
         include: { person: { include: { division: true } } },
         orderBy: { person: { fullName: "asc" } },
       },
-      attachments: { orderBy: { uploadedAt: "desc" } },
       conflictOverrides: { orderBy: { overriddenAt: "desc" } },
       statusHistory: { orderBy: { changedAt: "desc" } },
       reschedules: { orderBy: { createdAt: "desc" } },
