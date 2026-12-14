@@ -411,8 +411,10 @@
   }
   .btn-primary:hover:not(:disabled) {
     background: var(--primary-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 10px 22px -12px color-mix(in oklch, var(--primary) 80%, transparent);
+    transform: translateY(-2px);
+    box-shadow:
+      0 14px 26px -12px color-mix(in oklch, var(--primary) 85%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.14);
   }
   .btn-primary:active:not(:disabled) {
     transform: translateY(0) scale(0.99);
@@ -435,10 +437,22 @@
     color: var(--foreground);
     font-weight: 600;
     font-size: 15px;
-    transition: background-color 0.2s ease;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.2s ease;
   }
   .btn-ghost:hover:not(:disabled) {
     background: var(--accent);
+    border-color: color-mix(in oklch, var(--primary) 45%, var(--input));
+    color: var(--primary);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -14px rgb(15 23 42 / 0.45);
+  }
+  .btn-ghost:active:not(:disabled) {
+    transform: translateY(0) scale(0.99);
   }
   .btn-ghost:disabled {
     opacity: 0.55;
@@ -622,9 +636,18 @@
   }
 
   .press {
-    transition: transform 0.15s ease;
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      filter 0.2s ease;
   }
-  .press:active {
+  .press:hover:not(:disabled) {
+    box-shadow: 0 8px 18px -14px rgb(15 23 42 / 0.45);
+    filter: saturate(1.15) brightness(0.97);
+  }
+  .press:active:not(:disabled) {
     transform: scale(0.98);
   }
 
@@ -941,6 +964,33 @@
  * focused, and stays zoomed: the layout then sits against the screen edges.
  * Unlayered so it outranks the utility classes that size some inputs smaller.
  */
+/*
+ * Tailwind resets buttons to the arrow cursor. Anything clickable should say
+ * so, and a disabled one should say that instead.
+ */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+summary,
+select:not(:disabled),
+label:has(> input[type="checkbox"], > input[type="radio"]) {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Hover only where a pointer can hover: a tap on a phone must not leave the
+   button looking stuck in its hovered state. */
+@media (hover: none) {
+  .btn-primary:hover:not(:disabled),
+  .btn-ghost:hover:not(:disabled),
+  .press:hover:not(:disabled),
+  .lift:hover {
+    transform: none;
+    filter: none;
+  }
+}
+
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
