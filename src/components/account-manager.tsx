@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 
 import {
   approveRegistration,
@@ -138,12 +138,40 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
     setNotice({ ok, text });
   }
 
+  /*
+    The fields are left as they are: the new-account panel collapses over about
+    300ms, and clearing them now would blank the form mid-animation. Every way
+    of opening a panel starts from a fresh or freshly filled form.
+  */
   function closePanel() {
     setPanel({ kind: "none" });
     setErrors({});
-    setForm(EMPTY_FORM);
-    setPassword("");
   }
+
+  /** The header button opens the panel, and closes it when pressed again. */
+  function toggleNew() {
+    if (panel.kind === "new") closePanel();
+    else openNew();
+  }
+
+  const newOpen = panel.kind === "new";
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  // Cursor into the name field as the panel opens; Escape closes any panel.
+  useEffect(() => {
+    if (!newOpen) return;
+    const t = setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 120);
+    return () => clearTimeout(t);
+  }, [newOpen]);
+
+  useEffect(() => {
+    if (panel.kind === "none") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closePanel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [panel.kind]);
 
   function openNew() {
     setErrors({});
@@ -276,9 +304,14 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
 
         <button
           type="button"
-          onClick={openNew}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--primary-hover)] active:translate-y-px"
+          onClick={toggleNew}
+          aria-expanded={newOpen}
+          aria-controls="new-account-panel"
+          className={`w-40 gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium ${
+            newOpen ? "btn-ghost" : "btn-primary"
+          }`}
         >
+          {/* The plus turns into an ×, so the button reads as "close" while open. */}
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -286,11 +319,13 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
             strokeWidth="2.25"
             strokeLinecap="round"
             aria-hidden="true"
-            className="size-4"
+            className={`size-4 transition-transform duration-200 ease-out ${
+              newOpen ? "rotate-45" : ""
+            }`}
           >
             <path d="M12 5v14M5 12h14" />
           </svg>
-          New account
+          {newOpen ? "Close" : "New account"}
         </button>
       </div>
 
@@ -330,31 +365,58 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
         </p>
       )}
 
-      {panel.kind === "new" && (
-        <div className="surface p-4">
-          <h2 className="text-sm font-semibold">New account</h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            The password you set here is what you hand to the person. They can
-            sign in with it immediately.
-          </p>
+      {/*
+        Always mounted and animated by grid rows (0fr to 1fr), since content of
+        unknown height can't be tweened with height. `inert` keeps the hidden
+        fields out of the tab order and away from screen readers.
+      */}
+      <div
+        id="new-account-panel"
+        inert={!newOpen}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[var(--ease-out)] ${
+          newOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <section aria-label="New account" className="surface relative overflow-hidden">
+            <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-primary" />
+            <div className="p-4 pl-5 sm:p-6 sm:pl-7">
+              <div className="flex items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+                >
+                  <PersonPlusIcon />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold">New account</h2>
+                  <p className="mt-0.5 text-[13px] text-muted-foreground">
+                    The password you set here is what you hand to the person.
+                    They can sign in with it immediately.
+                  </p>
+                </div>
+              </div>
 
-          <div className="mt-4 space-y-4">
-            <AccountFields
-              form={form}
-              set={set}
-              errors={errors}
-              lookups={lookups}
-              showPassword
-            />
-            <PanelActions
-              pending={pending}
-              onCancel={closePanel}
-              onSubmit={handleCreate}
-              label="Create account"
-            />
-          </div>
+              <div className="mt-5 space-y-5">
+                <AccountFields
+                  form={form}
+                  set={set}
+                  errors={errors}
+                  lookups={lookups}
+                  nameRef={nameRef}
+                  showPassword
+                />
+                <PanelActions
+                  pending={pending}
+                  onCancel={closePanel}
+                  onSubmit={handleCreate}
+                  label="Create account"
+                />
+              </div>
+            </div>
+          </section>
         </div>
-      )}
+      </div>
 
       {signups.length > 0 && (
         <section
@@ -405,6 +467,19 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
         </section>
       )}
 
+      <p className="text-[13px] text-muted-foreground">
+        <span className="font-semibold text-foreground">{accounts.length}</span>{" "}
+        {accounts.length === 1 ? "account" : "accounts"}
+        {" · "}
+        <span className="font-semibold text-foreground">{activeAdmins.length}</span>{" "}
+        {activeAdmins.length === 1 ? "administrator" : "administrators"}
+        {" · "}
+        <span className="font-semibold text-foreground">
+          {accounts.filter((a) => !a.isActive).length}
+        </span>{" "}
+        deactivated
+      </p>
+
       <div className="surface overflow-x-auto">
         <table className="stack-rows w-full min-w-[820px] text-sm">
           <thead>
@@ -422,7 +497,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--grid-line)]">
-            {accounts.map((a) => {
+            {accounts.map((a, i) => {
               const isSelf = a.id === currentUserId;
               const isLastAdmin = a.id === lastActiveAdminId;
               const editing = panel.kind === "edit" && panel.id === a.id;
@@ -433,9 +508,10 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                 // attached to the account it edits.
                 <Fragment key={a.id}>
                   <tr
-                    className={`transition-colors hover:bg-accent/40 ${
+                    className={`anim-up transition-colors hover:bg-accent/40 ${
                       a.isActive ? "" : "opacity-60"
                     }`}
+                    style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
                   >
                     <td data-label="" className="px-3 py-2.5 font-medium">
                       {a.name ?? "—"}
@@ -513,6 +589,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                   {editing && (
                     <tr>
                       <td colSpan={7} className="bg-accent/30 px-3 py-4">
+                        <div className="anim-open">
                         <h3 className="text-sm font-semibold">
                           Edit {a.name ?? a.email}
                         </h3>
@@ -537,6 +614,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                             label="Save changes"
                           />
                         </div>
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -544,6 +622,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                   {resetting && (
                     <tr>
                       <td colSpan={7} className="bg-accent/30 px-3 py-4">
+                        <div className="anim-open">
                         <h3 className="text-sm font-semibold">
                           Set a new password for {a.name ?? a.email}
                         </h3>
@@ -576,6 +655,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                             label="Set password"
                           />
                         </div>
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -598,7 +678,9 @@ function AccountFields({
   currentPersonId,
   roleLocked,
   roleLockReason,
+  nameRef,
 }: {
+  nameRef?: React.Ref<HTMLInputElement>;
   form: typeof EMPTY_FORM;
   set: (k: keyof typeof EMPTY_FORM, v: string) => void;
   errors: Record<string, string>;
@@ -616,6 +698,7 @@ function AccountFields({
           Name<span className="ml-0.5 text-[var(--conflict)]">*</span>
         </span>
         <input
+          ref={nameRef}
           type="text"
           value={form.name} maxLength={LIMITS.personName}
           onChange={(e) => set("name", e.currentTarget.value)}
@@ -722,6 +805,23 @@ function AccountFields({
   );
 }
 
+function PersonPlusIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5"
+    >
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6" />
+    </svg>
+  );
+}
+
 /** "12 Dec, 11:46 AM" in Manila time, where the office is. */
 function formatWhen(iso: string) {
   return new Date(iso).toLocaleString("en-PH", {
@@ -754,19 +854,15 @@ function PanelActions({
   label: string;
 }) {
   return (
-    <div className="flex items-center gap-2 sm:col-span-2">
-      <button
-        type="button"
-        onClick={onCancel}
-        className="rounded-lg border border-[var(--grid-line)] bg-card px-3.5 py-2 text-sm font-medium transition-colors hover:bg-accent"
-      >
+    <div className="flex items-center justify-end gap-2 border-t border-[var(--grid-line)] pt-4 sm:col-span-2">
+      <button type="button" onClick={onCancel} className="btn-ghost rounded-lg px-3.5 py-2 text-sm font-medium">
         Cancel
       </button>
       <button
         type="button"
         onClick={onSubmit}
         disabled={pending}
-        className="ml-auto rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="btn-primary rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
       >
         {pending ? "Saving…" : label}
       </button>
