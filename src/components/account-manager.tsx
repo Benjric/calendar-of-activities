@@ -307,7 +307,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
           onClick={toggleNew}
           aria-expanded={newOpen}
           aria-controls="new-account-panel"
-          className={`w-40 gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium ${
+          className={`w-40 gap-1.5 max-sm:w-full rounded-lg px-3.5 py-2 text-sm font-medium ${
             newOpen ? "btn-ghost" : "btn-primary"
           }`}
         >
@@ -439,8 +439,8 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                 className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{s.name ?? "—"}</p>
-                  <p className="truncate font-mono text-[13px] text-muted-foreground">
+                  <p className="text-sm font-medium [overflow-wrap:anywhere]">{s.name ?? "—"}</p>
+                  <p className="font-mono text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
                     {s.email}
                   </p>
                   <p className="text-[12px] text-muted-foreground">
@@ -456,7 +456,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                     type="button"
                     onClick={() => handleSignup(s, true)}
                     disabled={pending}
-                    className="rounded-md bg-primary px-2.5 py-1 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-md bg-primary px-2.5 py-1 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-10 max-sm:px-3 max-sm:text-[13px]"
                   >
                     Approve
                   </button>
@@ -513,7 +513,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                     }`}
                     style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
                   >
-                    <td data-label="" className="px-3 py-2.5 font-medium">
+                    <td data-label="" className="px-3 py-2.5 font-medium [overflow-wrap:anywhere]">
                       {a.name ?? "—"}
                       {isSelf && (
                         <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
@@ -521,7 +521,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                         </span>
                       )}
                     </td>
-                    <td data-label="Email" className="px-3 py-2.5 font-mono text-[13px] text-muted-foreground">
+                    <td data-label="Email" className="px-3 py-2.5 font-mono text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
                       {a.email}
                     </td>
                     <td data-label="Role" className="px-3 py-2.5">
@@ -854,7 +854,7 @@ function PanelActions({
   label: string;
 }) {
   return (
-    <div className="flex items-center justify-end gap-2 border-t border-[var(--grid-line)] pt-4 sm:col-span-2">
+    <div className="flex items-center justify-end gap-2 border-t border-[var(--grid-line)] pt-4 max-sm:[&>button]:flex-1 sm:col-span-2">
       <button type="button" onClick={onCancel} className="btn-ghost rounded-lg px-3.5 py-2 text-sm font-medium">
         Cancel
       </button>
@@ -889,7 +889,7 @@ function RowButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`rounded-md border px-2 py-1 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`rounded-md border px-2 py-1 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-10 max-sm:px-3 max-sm:text-[13px] ${
         destructive
           ? "border-[var(--conflict)]/35 text-[var(--conflict)] hover:bg-[var(--conflict-bg)]"
           : "border-[var(--grid-line)] text-muted-foreground hover:bg-accent hover:text-foreground"

@@ -164,7 +164,7 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
           onClick={toggleNew}
           aria-expanded={newOpen}
           aria-controls="new-venue-panel"
-          className={`w-[8.75rem] gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium ${
+          className={`w-[8.75rem] gap-1.5 max-sm:w-full rounded-lg px-3.5 py-2 text-sm font-medium ${
             newOpen ? "btn-ghost" : "btn-primary"
           }`}
         >
@@ -346,10 +346,10 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
                       className="anim-up transition-colors hover:bg-accent/40"
                       style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
                     >
-                      <td data-label="" className="px-3 py-2.5 font-medium">
+                      <td data-label="" className="px-3 py-2.5 font-medium [overflow-wrap:anywhere]">
                         {v.name}
                       </td>
-                      <td data-label="Location" className="px-3 py-2.5 text-muted-foreground">
+                      <td data-label="Location" className="px-3 py-2.5 text-muted-foreground [overflow-wrap:anywhere]">
                         {v.location ?? "—"}
                       </td>
                       <td data-label="Capacity" className="px-3 py-2.5 text-muted-foreground">
@@ -401,7 +401,7 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
                       <tr>
                         <td colSpan={6} className="bg-accent/30 px-3 py-4">
                           <div className="anim-open">
-                          <h3 className="text-sm font-semibold">Edit {v.name}</h3>
+                          <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">Edit {v.name}</h3>
                           <div className="mt-3 space-y-4">
                             <VenueFields
                               form={form}
@@ -580,7 +580,7 @@ function PanelActions({
   label: string;
 }) {
   return (
-    <div className="flex items-center justify-end gap-2 border-t border-[var(--grid-line)] pt-4">
+    <div className="flex items-center justify-end gap-2 border-t border-[var(--grid-line)] pt-4 max-sm:[&>button]:flex-1">
       <button type="button" onClick={onCancel} className="btn-ghost rounded-lg px-3.5 py-2 text-sm font-medium">
         Cancel
       </button>
@@ -615,7 +615,7 @@ function RowButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`rounded-md border px-2 py-1 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`rounded-md border px-2 py-1 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-10 max-sm:px-3 max-sm:text-[13px] ${
         destructive
           ? "border-[var(--conflict)]/35 text-[var(--conflict)] hover:bg-[var(--conflict-bg)]"
           : "border-[var(--grid-line)] text-muted-foreground hover:bg-accent hover:text-foreground"
