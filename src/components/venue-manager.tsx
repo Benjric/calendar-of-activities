@@ -466,9 +466,11 @@ function VenueFields({
           aria-invalid={invalid("name")}
           placeholder="e.g. Main Training Hall"
           onKeyDown={submitOnEnter}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, name: cleanFreeText(e.currentTarget.value) }))
-          }
+          onChange={(e) => {
+            // Read the event now: it is gone by the time the updater runs.
+            const value = cleanFreeText(e.currentTarget.value);
+            setForm((f) => ({ ...f, name: value }));
+          }}
           className="field-input"
         />
         <FieldError message={errors.name} />
@@ -485,9 +487,10 @@ function VenueFields({
           aria-invalid={invalid("location")}
           placeholder="e.g. 2nd floor, Regional Office"
           onKeyDown={submitOnEnter}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, location: cleanFreeText(e.currentTarget.value) }))
-          }
+          onChange={(e) => {
+            const value = cleanFreeText(e.currentTarget.value);
+            setForm((f) => ({ ...f, location: value }));
+          }}
           className="field-input"
         />
         <FieldError message={errors.location} />
@@ -505,9 +508,10 @@ function VenueFields({
           aria-invalid={invalid("capacity")}
           placeholder="Number of seats"
           onKeyDown={submitOnEnter}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, capacity: e.currentTarget.value.replace(/\D/g, "") }))
-          }
+          onChange={(e) => {
+            const value = e.currentTarget.value.replace(/\D/g, "");
+            setForm((f) => ({ ...f, capacity: value }));
+          }}
           className="field-input"
         />
         <FieldError message={errors.capacity} />
