@@ -39,6 +39,13 @@ export function StatusActions({ activityId, status, initial }: Props) {
   const [proposedEnd, setProposedEnd] = useState(initial.endDate);
   const [dropReason, setDropReason] = useState("");
 
+  /** Conducted is final, and it is now a single tap, so ask once. */
+  function confirmConducted() {
+    if (window.confirm("Mark this activity as conducted? This cannot be undone.")) {
+      handleConducted();
+    }
+  }
+
   function handleConducted() {
     setErrors({});
     setFormError(null);
@@ -131,10 +138,10 @@ export function StatusActions({ activityId, status, initial }: Props) {
         {mode === null && (
           <>
             <p className="text-[13px] text-muted-foreground">
-              Each status opens the fields that status requires.
+              Mark it conducted, move it to a new date, or drop it.
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={handleConducted} disabled={pending} className="press lift min-h-11 rounded-[10px] border border-[var(--status-conducted-border)] bg-[var(--status-conducted-bg)] px-4 text-[15px] font-semibold text-[var(--status-conducted)]">
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <button type="button" onClick={confirmConducted} disabled={pending} className="press lift col-span-2 min-h-11 rounded-[10px] sm:col-span-1 border border-[var(--status-conducted-border)] bg-[var(--status-conducted-bg)] px-4 text-[15px] font-semibold text-[var(--status-conducted)]">
                 {pending ? "Saving…" : "Mark Conducted"}
               </button>
               <button type="button" onClick={() => setMode("rescheduled")} className="press lift min-h-11 rounded-[10px] border border-dashed border-[var(--status-rescheduled-border)] bg-[var(--status-rescheduled-bg)] px-4 text-[15px] font-semibold text-[var(--status-rescheduled)]">
