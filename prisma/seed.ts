@@ -28,6 +28,7 @@ const DIVISIONS = [
   { name: "School Governance and Operations", acronym: "SGOD" },
   { name: "Finance", acronym: "FIN" },
   { name: "Administrative Services", acronym: "ADMIN" },
+  { name: "Office of the Schools Division Superintendent", acronym: "OSDO" },
 ];
 
 const PROGRAMS = [
