@@ -79,7 +79,7 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
   // close whichever panel is open.
   useEffect(() => {
     if (!newOpen) return;
-    const t = setTimeout(() => nameRef.current?.focus(), 120);
+    const t = setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 120);
     return () => clearTimeout(t);
   }, [newOpen]);
 
@@ -164,7 +164,7 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
           onClick={toggleNew}
           aria-expanded={newOpen}
           aria-controls="new-venue-panel"
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium ${
+          className={`w-[8.75rem] gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium ${
             newOpen ? "btn-ghost" : "btn-primary"
           }`}
         >
@@ -176,7 +176,7 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
             strokeWidth="2.25"
             strokeLinecap="round"
             aria-hidden="true"
-            className={`size-4 transition-transform duration-300 ease-[var(--ease-spring)] ${
+            className={`size-4 transition-transform duration-200 ease-out ${
               newOpen ? "rotate-45" : ""
             }`}
           >
@@ -229,10 +229,8 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
       <div
         id="new-venue-panel"
         inert={!newOpen}
-        className={`grid transition-[grid-template-rows,opacity,transform] duration-300 ease-[var(--ease-out)] ${
-          newOpen
-            ? "translate-y-0 grid-rows-[1fr] opacity-100"
-            : "-translate-y-1 grid-rows-[0fr] opacity-0"
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[var(--ease-out)] ${
+          newOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
         }`}
       >
         <div className="min-h-0 overflow-hidden">

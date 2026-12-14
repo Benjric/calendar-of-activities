@@ -286,6 +286,9 @@
     background-color: var(--app-bg);
     overflow-x: hidden;
     overflow-x: clip;
+    /* Keep room for the scrollbar always, so a page that grows past the screen
+       (a panel opening) doesn't shove everything sideways when it appears. */
+    scrollbar-gutter: stable;
   }
 
   body {
