@@ -11,42 +11,20 @@ import {
   restoreActivity,
 } from "@/lib/actions";
 import type { ConflictResult } from "@/lib/conflicts";
-import { AmountInput } from "@/components/amount-input";
-import {
-  cleanFreeText,
-  LIMITS,
-  MAX_AMOUNT,
-  MAX_PARTICIPANTS,
-} from "@/lib/validation";
-import { classify, type VarianceOutcome } from "@/lib/variance";
+import { cleanFreeText, LIMITS } from "@/lib/validation";
 
-type Mode = "conducted" | "rescheduled" | "dropped" | null;
+type Mode = "rescheduled" | "dropped" | null;
 
 interface Props {
   activityId: string;
   status: "PLANNED" | "CONDUCTED" | "RESCHEDULED" | "DROPPED";
-  /** Participants expected; caps the physical target. Null when not recorded. */
-  participantCount: number | null;
   initial: {
-    physicalTarget: string;
-    physicalAccomplishment: string;
-    physicalNotablePractice: string;
-    physicalJustification: string;
     startDate: string;
     endDate: string;
   };
 }
 
-/** Live preview of what the entered numbers mean, before anything is saved. */
-function previewOutcome(target: string, accomplishment: string): VarianceOutcome | null {
-  if (target.trim() === "" || accomplishment.trim() === "") return null;
-  const t = Number(target);
-  const a = Number(accomplishment);
-  if (!Number.isFinite(t) || !Number.isFinite(a)) return null;
-  return classify(Math.round((a - t + Number.EPSILON) * 100) / 100);
-}
-
-export function StatusActions({ activityId, status, participantCount, initial }: Props) {
+export function StatusActions({ activityId, status, initial }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [mode, setMode] = useState<Mode>(null);
@@ -56,27 +34,18 @@ export function StatusActions({ activityId, status, participantCount, initial }:
   /** A message from the server that belongs to no single field. */
   const [formError, setFormError] = useState<string | null>(null);
 
-  const conducted = status === "CONDUCTED";
-  const reported = initial.physicalAccomplishment.trim() !== "";
-
-  const [form, setForm] = useState(initial);
-  const set = (k: keyof typeof initial, v: string) =>
-    setForm((f) => ({ ...f, [k]: v }));
-
   const [reason, setReason] = useState("");
   const [proposedStart, setProposedStart] = useState(initial.startDate);
   const [proposedEnd, setProposedEnd] = useState(initial.endDate);
   const [dropReason, setDropReason] = useState("");
 
-  const physicalOutcome = previewOutcome(form.physicalTarget, form.physicalAccomplishment);
-
   function handleConducted() {
     setErrors({});
     setFormError(null);
     startTransition(async () => {
-      const r = await recordConducted({ activityId, ...form });
+      // No figures are collected: marking it conducted is the whole report.
+      const r = await recordConducted({ activityId });
       if (r.ok) {
-        setMode(null);
         router.refresh();
       } else if (r.errors) setErrors(r.errors);
       else if (r.message) setFormError(r.message);
@@ -142,10 +111,14 @@ export function StatusActions({ activityId, status, participantCount, initial }:
     );
   }
 
+  // Conducted is final: it cannot be rescheduled or dropped, and there is no
+  // report to fill in, so there is nothing left to offer.
+  if (status === "CONDUCTED") return null;
+
   return (
     <div className="surface overflow-hidden">
       <h2 className="eyebrow border-b border-[var(--grid-line)] px-5 py-3 font-sans">
-        {conducted ? "Accomplishment report" : "Update status"}
+        Update status
       </h2>
 
       <div key={mode ?? "choose"} className="anim-swap px-5 py-4">
@@ -155,38 +128,14 @@ export function StatusActions({ activityId, status, participantCount, initial }:
           </p>
         )}
 
-        {/* Conducted is final: it cannot be rescheduled or dropped, only
-            reported on — or corrected, if a figure was entered wrong. */}
-        {mode === null && conducted && (
-          <div className="flex flex-col gap-3">
-            <p className="flex items-start gap-2.5 text-sm text-[var(--body-muted)]">
-              <span aria-hidden="true" className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-[var(--status-conducted-solid)] text-white">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="size-3"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-              </span>
-              <span>
-                {reported
-                  ? "This activity was conducted and its accomplishment is on record. Correct the figures if one was entered wrong."
-                  : "This activity was conducted. Enter what was achieved against its targets to complete the report."}
-              </span>
-            </p>
-            <button
-              type="button"
-              onClick={() => setMode("conducted")}
-              className={reported ? "btn-ghost self-start" : "btn-primary self-start"}
-            >
-              {reported ? "Edit accomplishment" : "Enter accomplishment"}
-            </button>
-          </div>
-        )}
-
-        {mode === null && !conducted && (
+        {mode === null && (
           <>
             <p className="text-[13px] text-muted-foreground">
               Each status opens the fields that status requires.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setMode("conducted")} className="press lift min-h-11 rounded-[10px] border border-[var(--status-conducted-border)] bg-[var(--status-conducted-bg)] px-4 text-[15px] font-semibold text-[var(--status-conducted)]">
-                Mark Conducted
+              <button type="button" onClick={handleConducted} disabled={pending} className="press lift min-h-11 rounded-[10px] border border-[var(--status-conducted-border)] bg-[var(--status-conducted-bg)] px-4 text-[15px] font-semibold text-[var(--status-conducted)]">
+                {pending ? "Saving…" : "Mark Conducted"}
               </button>
               <button type="button" onClick={() => setMode("rescheduled")} className="press lift min-h-11 rounded-[10px] border border-dashed border-[var(--status-rescheduled-border)] bg-[var(--status-rescheduled-bg)] px-4 text-[15px] font-semibold text-[var(--status-rescheduled)]">
                 Reschedule
@@ -196,36 +145,6 @@ export function StatusActions({ activityId, status, participantCount, initial }:
               </button>
             </div>
           </>
-        )}
-
-        {mode === "conducted" && (
-          <div className="space-y-4">
-            <p className="text-[13px] text-muted-foreground">
-              Enter what was achieved. The system computes{" "}
-              <span className="font-mono">accomplishment − target</span> and asks
-              for the narrative that result calls for.
-            </p>
-
-            <Dimension
-              label="Physical"
-              peopleCap={participantCount ?? MAX_PARTICIPANTS}
-              target={form.physicalTarget}
-              accomplishment={form.physicalAccomplishment}
-              onTarget={(v) => set("physicalTarget", v)}
-              onAccomplishment={(v) => set("physicalAccomplishment", v)}
-              outcome={physicalOutcome}
-              notablePractice={form.physicalNotablePractice}
-              justification={form.physicalJustification}
-              onNotablePractice={(v) => set("physicalNotablePractice", v)}
-              onJustification={(v) => set("physicalJustification", v)}
-              errorNotable={errors.physicalNotablePractice}
-              errorJustification={errors.physicalJustification}
-              errorTarget={errors.physicalTarget}
-              errorAccomplishment={errors.physicalAccomplishment}
-            />
-
-            <Actions pending={pending} onCancel={() => setMode(null)} onSubmit={handleConducted} label="Save report" />
-          </div>
         )}
 
         {mode === "rescheduled" && (
@@ -288,103 +207,6 @@ export function StatusActions({ activityId, status, participantCount, initial }:
         )}
       </div>
     </div>
-  );
-}
-
-function Dimension(props: {
-  label: string;
-  /** For a head-count dimension: the most people the target may name. */
-  peopleCap?: number;
-  target: string;
-  accomplishment: string;
-  onTarget: (v: string) => void;
-  onAccomplishment: (v: string) => void;
-  outcome: VarianceOutcome | null;
-  notablePractice: string;
-  justification: string;
-  onNotablePractice: (v: string) => void;
-  onJustification: (v: string) => void;
-  errorNotable?: string;
-  errorJustification?: string;
-  errorTarget?: string;
-  errorAccomplishment?: string;
-}) {
-  const { outcome } = props;
-  const result =
-    props.target !== "" && props.accomplishment !== ""
-      ? Number(props.accomplishment) - Number(props.target)
-      : null;
-
-  return (
-    <fieldset className="rounded-xl border border-border p-4">
-      <legend className="px-1 text-sm font-semibold">{props.label}</legend>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1 block text-[12px] text-muted-foreground">
-            Target
-            {props.peopleCap !== undefined && ` (people, up to ${props.peopleCap.toLocaleString("en-US")})`}
-          </span>
-          <AmountInput
-            value={props.target}
-            onValueChange={props.onTarget}
-            max={props.peopleCap ?? MAX_AMOUNT}
-            decimals={props.peopleCap !== undefined ? 0 : 2}
-            className="field-input tabular-nums"
-            aria-invalid={props.errorTarget ? true : undefined}
-          />
-          {props.errorTarget && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorTarget}</span>}
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[12px] text-muted-foreground">
-            Accomplishment
-            {props.peopleCap !== undefined && " (people, up to 1,000)"}
-          </span>
-          <AmountInput
-            value={props.accomplishment}
-            onValueChange={props.onAccomplishment}
-            max={props.peopleCap !== undefined ? MAX_PARTICIPANTS : MAX_AMOUNT}
-            decimals={props.peopleCap !== undefined ? 0 : 2}
-            className="field-input tabular-nums"
-            aria-invalid={props.errorAccomplishment ? true : undefined}
-          />
-          {props.errorAccomplishment && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorAccomplishment}</span>}
-        </label>
-      </div>
-
-      {outcome && result !== null && (
-        <p key={outcome} className={`anim-spring mt-3 inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-bold ${
-          outcome === "GAIN" ? "border-[var(--gain-border)] bg-[var(--gain-bg)] text-[var(--gain)]" : outcome === "GAP" ? "border-[var(--gap-border)] bg-[var(--gap-bg)] text-[var(--gap)]" : "border-[var(--met-border)] bg-[var(--met-bg)] text-[var(--met)]"
-        }`}>
-          <span aria-hidden="true">{outcome === "GAIN" ? "▲" : outcome === "GAP" ? "▼" : "="}</span>
-          {outcome === "GAIN" ? "Gain" : outcome === "GAP" ? "Gap" : "Met"}
-          <span className="font-mono tabular-nums">
-            {result > 0 ? "+" : result < 0 ? "−" : ""}
-            {Math.abs(result).toLocaleString("en-PH")}
-          </span>
-        </p>
-      )}
-
-      {outcome === "GAIN" && (
-        <label className="mt-3 block">
-          <span className="mb-1.5 block text-sm font-medium">
-            Notable Practice<span className="ml-0.5 text-[var(--conflict)]">*</span>
-          </span>
-          <textarea value={props.notablePractice} maxLength={LIMITS.narrative} onChange={(e) => props.onNotablePractice(cleanFreeText(e.currentTarget.value))} rows={2} placeholder="What made exceeding the target possible?" className="field-input" aria-invalid={props.errorNotable ? true : undefined} />
-          {props.errorNotable && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorNotable}</span>}
-        </label>
-      )}
-
-      {outcome === "GAP" && (
-        <label className="mt-3 block">
-          <span className="mb-1.5 block text-sm font-medium">
-            Justification<span className="ml-0.5 text-[var(--conflict)]">*</span>
-          </span>
-          <textarea value={props.justification} maxLength={LIMITS.narrative} onChange={(e) => props.onJustification(cleanFreeText(e.currentTarget.value))} rows={2} placeholder="Why did the accomplishment fall short?" className="field-input" aria-invalid={props.errorJustification ? true : undefined} />
-          {props.errorJustification && <span className="mt-1 block text-[12px] text-[var(--conflict)]">{props.errorJustification}</span>}
-        </label>
-      )}
-    </fieldset>
   );
 }
 

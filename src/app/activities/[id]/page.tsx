@@ -34,13 +34,6 @@ const STATUS_DOT = {
   DROPPED: "bg-[var(--status-dropped-solid)]",
 } as const;
 
-function str(v: unknown): string {
-  if (v === null || v === undefined) return "";
-  return typeof v === "object" && "toString" in v
-    ? (v as { toString(): string }).toString()
-    : String(v);
-}
-
 export default async function ActivityPage({
   params,
 }: PageProps<"/activities/[id]">) {
@@ -307,17 +300,12 @@ export default async function ActivityPage({
         >
           {/* Hiding this is presentation only — the Server Actions behind it
               refuse a Viewer regardless of what the page renders. */}
-          {canManage && (
+          {canManage && !conducted && (
             <div id="status-actions" className="scroll-mt-24">
               <StatusActions
                 activityId={activity.id}
                 status={activity.status}
-                participantCount={activity.participantCount}
                 initial={{
-                  physicalTarget: str(activity.physicalTarget),
-                  physicalAccomplishment: str(activity.physicalAccomplishment),
-                  physicalNotablePractice: activity.physicalNotablePractice ?? "",
-                  physicalJustification: activity.physicalJustification ?? "",
                   startDate: toDateInput(activity.startDate),
                   endDate: toDateInput(activity.endDate),
                 }}
