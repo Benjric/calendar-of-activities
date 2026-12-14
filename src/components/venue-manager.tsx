@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 
 import {
   createVenue,
@@ -56,11 +56,41 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
     setNotice({ ok, text });
   }
 
+  /*
+    The form is left as it is: the panel collapses over about 300ms, and
+    clearing the fields now would make them blank out mid-animation. Opening
+    always starts from a fresh or freshly filled form.
+  */
   function closePanel() {
     setPanel({ kind: "none" });
     setErrors({});
-    setForm(EMPTY_FORM);
   }
+
+  /** The header button opens the panel, and closes it when pressed again. */
+  function toggleNew() {
+    if (panel.kind === "new") closePanel();
+    else openNew();
+  }
+
+  const newOpen = panel.kind === "new";
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  // Put the cursor in the name field once the panel is opening, and let Escape
+  // close whichever panel is open.
+  useEffect(() => {
+    if (!newOpen) return;
+    const t = setTimeout(() => nameRef.current?.focus(), 120);
+    return () => clearTimeout(t);
+  }, [newOpen]);
+
+  useEffect(() => {
+    if (panel.kind === "none") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closePanel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [panel.kind]);
 
   function openNew() {
     setErrors({});
@@ -129,7 +159,16 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
           </p>
         </div>
 
-        <button type="button" onClick={openNew} className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium">
+        <button
+          type="button"
+          onClick={toggleNew}
+          aria-expanded={newOpen}
+          aria-controls="new-venue-panel"
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium ${
+            newOpen ? "btn-ghost" : "btn-primary"
+          }`}
+        >
+          {/* The plus turns a quarter-turn into an ×, so the button reads as "close" while open. */}
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -137,11 +176,13 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
             strokeWidth="2.25"
             strokeLinecap="round"
             aria-hidden="true"
-            className="size-4"
+            className={`size-4 transition-transform duration-300 ease-[var(--ease-spring)] ${
+              newOpen ? "rotate-45" : ""
+            }`}
           >
             <path d="M12 5v14M5 12h14" />
           </svg>
-          Add venue
+          {newOpen ? "Close" : "Add venue"}
         </button>
       </div>
 
@@ -180,19 +221,75 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
         </p>
       )}
 
-      {panel.kind === "new" && (
-        <div className="surface p-4">
-          <h2 className="text-sm font-semibold">Add venue</h2>
-          <div className="mt-4 space-y-4">
-            <VenueFields form={form} setForm={setForm} errors={errors} />
-            <PanelActions
-              pending={pending}
-              onCancel={closePanel}
-              onSubmit={() => handleSave()}
-              label="Add venue"
+      {/*
+        Always mounted and animated by grid rows (0fr to 1fr), because content
+        of unknown height can't be tweened with height itself. `inert` keeps
+        the hidden fields out of the tab order and away from screen readers.
+      */}
+      <div
+        id="new-venue-panel"
+        inert={!newOpen}
+        className={`grid transition-[grid-template-rows,opacity,transform] duration-300 ease-[var(--ease-out)] ${
+          newOpen
+            ? "translate-y-0 grid-rows-[1fr] opacity-100"
+            : "-translate-y-1 grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <section
+            aria-label="Add venue"
+            className="surface relative overflow-hidden"
+          >
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 w-1 bg-primary"
             />
-          </div>
+            <div className="p-4 pl-5 sm:p-6 sm:pl-7">
+              <div className="flex items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+                >
+                  <PinIcon />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold">Add a venue</h2>
+                  <p className="mt-0.5 text-[13px] text-muted-foreground">
+                    It shows up as a suggestion on the booking form right away.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 space-y-5">
+                <VenueFields
+                  form={form}
+                  setForm={setForm}
+                  errors={errors}
+                  nameRef={nameRef}
+                  onSubmit={() => handleSave()}
+                />
+                <PanelActions
+                  pending={pending}
+                  onCancel={closePanel}
+                  onSubmit={() => handleSave()}
+                  label="Add venue"
+                />
+              </div>
+            </div>
+          </section>
         </div>
+      </div>
+
+      {venues.length > 0 && (
+        <p className="text-[13px] text-muted-foreground">
+          <span className="font-semibold text-foreground">{venues.length}</span>{" "}
+          {venues.length === 1 ? "venue" : "venues"}
+          {" · "}
+          <span className="font-semibold text-foreground">
+            {venues.filter((v) => v.activityCount > 0).length}
+          </span>{" "}
+          in use
+        </p>
       )}
 
       {venues.length > 6 && (
@@ -209,9 +306,19 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
 
       <div className="surface overflow-x-auto">
         {venues.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-            No venues yet. Add the first one with “Add venue”.
-          </p>
+          <div className="anim-fade flex flex-col items-center gap-2 px-4 py-12 text-center">
+            <span
+              aria-hidden="true"
+              className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"
+            >
+              <PinIcon />
+            </span>
+            <p className="text-sm font-semibold">No venues yet</p>
+            <p className="max-w-xs text-[13px] text-muted-foreground">
+              Add the first one with “Add venue”, or just type a venue when
+              booking an activity.
+            </p>
+          </div>
         ) : shown.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">
             No venue matches “{query.trim()}”.
@@ -233,11 +340,14 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--grid-line)]">
-              {shown.map((v) => {
+              {shown.map((v, i) => {
                 const editing = panel.kind === "edit" && panel.id === v.id;
                 return (
                   <Fragment key={v.id}>
-                    <tr className="transition-colors hover:bg-accent/40">
+                    <tr
+                      className="anim-up transition-colors hover:bg-accent/40"
+                      style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
+                    >
                       <td data-label="" className="px-3 py-2.5 font-medium">
                         {v.name}
                       </td>
@@ -292,15 +402,22 @@ export function VenueManager({ venues }: { venues: VenueRow[] }) {
                     {editing && (
                       <tr>
                         <td colSpan={6} className="bg-accent/30 px-3 py-4">
+                          <div className="anim-open">
                           <h3 className="text-sm font-semibold">Edit {v.name}</h3>
                           <div className="mt-3 space-y-4">
-                            <VenueFields form={form} setForm={setForm} errors={errors} />
+                            <VenueFields
+                              form={form}
+                              setForm={setForm}
+                              errors={errors}
+                              onSubmit={() => handleSave(v.id)}
+                            />
                             <PanelActions
                               pending={pending}
                               onCancel={closePanel}
                               onSubmit={() => handleSave(v.id)}
                               label="Save changes"
                             />
+                          </div>
                           </div>
                         </td>
                       </tr>
@@ -320,24 +437,37 @@ function VenueFields({
   form,
   setForm,
   errors,
+  nameRef,
+  onSubmit,
 }: {
   form: typeof EMPTY_FORM;
   setForm: React.Dispatch<React.SetStateAction<typeof EMPTY_FORM>>;
   errors: Record<string, string>;
+  nameRef?: React.Ref<HTMLInputElement>;
+  onSubmit: () => void;
 }) {
   const invalid = (k: string) => (errors[k] ? true : undefined);
+  /** Enter in any text field saves, like a normal form. */
+  const submitOnEnter = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      onSubmit();
+    }
+  };
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-4 sm:grid-cols-2">
       <label className="block sm:col-span-2">
         <span className="mb-1.5 block text-sm font-medium">
           Venue name<span className="ml-0.5 text-[var(--conflict)]">*</span>
         </span>
         <input
+          ref={nameRef}
           type="text"
           value={form.name}
           maxLength={LIMITS.name}
           aria-invalid={invalid("name")}
           placeholder="e.g. Main Training Hall"
+          onKeyDown={submitOnEnter}
           onChange={(e) =>
             setForm((f) => ({ ...f, name: cleanFreeText(e.currentTarget.value) }))
           }
@@ -347,13 +477,16 @@ function VenueFields({
       </label>
 
       <label className="block">
-        <span className="mb-1.5 block text-sm font-medium">Location</span>
+        <span className="mb-1.5 block text-sm font-medium">
+          Location <span className="font-normal text-muted-foreground">(optional)</span>
+        </span>
         <input
           type="text"
           value={form.location}
           maxLength={LIMITS.name}
           aria-invalid={invalid("location")}
           placeholder="e.g. 2nd floor, Regional Office"
+          onKeyDown={submitOnEnter}
           onChange={(e) =>
             setForm((f) => ({ ...f, location: cleanFreeText(e.currentTarget.value) }))
           }
@@ -363,7 +496,9 @@ function VenueFields({
       </label>
 
       <label className="block">
-        <span className="mb-1.5 block text-sm font-medium">Capacity</span>
+        <span className="mb-1.5 block text-sm font-medium">
+          Capacity <span className="font-normal text-muted-foreground">(optional)</span>
+        </span>
         <input
           type="text"
           inputMode="numeric"
@@ -371,6 +506,7 @@ function VenueFields({
           maxLength={6}
           aria-invalid={invalid("capacity")}
           placeholder="Number of seats"
+          onKeyDown={submitOnEnter}
           onChange={(e) =>
             setForm((f) => ({ ...f, capacity: e.currentTarget.value.replace(/\D/g, "") }))
           }
@@ -379,25 +515,47 @@ function VenueFields({
         <FieldError message={errors.capacity} />
       </label>
 
-      <label className="flex cursor-pointer items-start gap-2.5 sm:col-span-2">
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--grid-line)] bg-accent/30 px-3.5 py-3 transition-colors hover:bg-accent/60 sm:col-span-2">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">Check for clashes</span>
+          <span className="block text-[12px] text-muted-foreground">
+            Two activities can&apos;t use this venue on the same dates. Turn it
+            off for places that hold many at once, like an online meeting.
+          </span>
+        </span>
         <input
           type="checkbox"
+          role="switch"
           checked={form.isBookable}
           onChange={(e) => {
             const checked = e.currentTarget.checked;
             setForm((f) => ({ ...f, isBookable: checked }));
           }}
-          className="mt-0.5 size-4 accent-[var(--primary)]"
+          className="peer sr-only"
         />
-        <span>
-          <span className="block text-sm font-medium">Check for clashes</span>
-          <span className="block text-[12px] text-muted-foreground">
-            Two activities can&apos;t use this venue on the same dates. Turn it
-            off for places that can hold many at once, like an online meeting.
-          </span>
-        </span>
+        <span
+          aria-hidden="true"
+          className="relative h-6 w-11 shrink-0 rounded-full bg-[var(--input)] transition-colors duration-200 peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 peer-focus-visible:ring-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:duration-300 after:ease-[var(--ease-spring)] after:content-[''] peer-checked:after:translate-x-5"
+        />
       </label>
     </div>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5"
+    >
+      <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </svg>
   );
 }
 
@@ -420,7 +578,7 @@ function PanelActions({
   label: string;
 }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center justify-end gap-2 border-t border-[var(--grid-line)] pt-4">
       <button type="button" onClick={onCancel} className="btn-ghost rounded-lg px-3.5 py-2 text-sm font-medium">
         Cancel
       </button>
@@ -428,7 +586,7 @@ function PanelActions({
         type="button"
         onClick={onSubmit}
         disabled={pending}
-        className="btn-primary ml-auto rounded-lg px-3.5 py-2 text-sm font-medium disabled:opacity-50"
+        className="btn-primary rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
       >
         {pending ? "Saving…" : label}
       </button>
