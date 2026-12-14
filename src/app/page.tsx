@@ -65,7 +65,7 @@ export default async function LandingPage() {
               </svg>
             </span>
             <span className="flex flex-col leading-tight">
-              <span className="font-heading text-base font-semibold">Calendar of Activities</span>
+              <span className="font-heading text-base font-semibold">iSCHEDULE</span>
               <span className="text-[13px] text-muted-foreground">Learning &amp; Development</span>
             </span>
           </Link>
@@ -91,8 +91,8 @@ export default async function LandingPage() {
                 className="anim-up text-[38px] leading-[1.08] tracking-[-0.03em] sm:text-[50px]"
                 style={{ animationDelay: "0.06s" }}
               >
-                The clash is caught when you book it,{" "}
-                <span className="text-[var(--faint-foreground)]">not on the day it happens.</span>
+                Project iSCHEDULE –{" "}
+                <span className="text-[var(--faint-foreground)]">Integrated Scheduling and Calendar Management System</span>
               </h1>
               <p
                 className="anim-up max-w-[520px] text-lg leading-relaxed text-[var(--body-muted)]"

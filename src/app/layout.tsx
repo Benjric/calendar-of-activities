@@ -36,7 +36,7 @@ const heading = Lexend({
 });
 
 export const metadata: Metadata = {
-  title: "Calendar of Activities",
+  title: "iSCHEDULE",
   description:
     "Book activities, detect date, venue and participant conflicts, and report accomplishment against target.",
 };
@@ -90,7 +90,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Link
                 href="/calendar"
                 className="flex items-center gap-2.5"
-                aria-label="Calendar of Activities, home"
+                aria-label="iSCHEDULE, home"
               >
                 <span
                   aria-hidden="true"
@@ -103,7 +103,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 </span>
                 {/* On a phone the name would push the buttons onto a second row. */}
                 <span className="font-heading hidden text-base font-semibold sm:inline">
-                  Calendar of Activities
+                  iSCHEDULE
                 </span>
               </Link>
 

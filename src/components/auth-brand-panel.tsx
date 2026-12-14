@@ -28,7 +28,7 @@ export function AuthBrandPanel() {
             <path d="M3 10h18M8 3v4M16 3v4" />
           </svg>
         </span>
-        <span className="font-heading text-base font-semibold">Calendar of Activities</span>
+        <span className="font-heading text-base font-semibold">iSCHEDULE</span>
       </span>
 
       <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col justify-center gap-8">
