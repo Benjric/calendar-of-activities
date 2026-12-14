@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useOptimistic, useTransition, type CSSProperties } from "react";
+import { useEffect, useOptimistic, useTransition, type CSSProperties } from "react";
 
 import { STATUS_LABEL } from "@/lib/format";
 
@@ -56,6 +56,18 @@ export function CalendarFilters({
   const [shownHidden, setShownHidden] = useOptimistic(hidden);
   const off = new Set(shownHidden);
 
+  /* Tells the stylesheet which statuses were just switched off, the moment
+     they are, so their bars can animate away while the server catches up and
+     removes them. Cleared on leaving so no other page inherits it. */
+  useEffect(() => {
+    const root = document.documentElement;
+    if (shownHidden.length) root.dataset.hide = shownHidden.join(" ");
+    else delete root.dataset.hide;
+    return () => {
+      delete root.dataset.hide;
+    };
+  }, [shownHidden]);
+
   /** Flips one status and drops `sel`, which may point at a hidden bar. */
   function toggle(status: Filterable) {
     const next = new Set(off);
@@ -106,17 +118,16 @@ export function CalendarFilters({
               className="status-chip shrink-0"
               style={CHIP_VARS[s]}
             >
-              {/* Keyed by state, so switching on replays the pop and the tick. */}
+              {/* Keyed by state, so either switch replays: on pops and draws the
+                  tick, off deflates and rubs it out (see globals.css). */}
               <span
                 key={on ? "on" : "off"}
                 aria-hidden="true"
                 className={`chip-check ${on ? "anim-spring" : ""}`}
               >
-                {on && (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="size-3">
-                    <path d="M5 12.5l4.5 4.5L19 7.5" />
-                  </svg>
-                )}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="size-3">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
               </span>
               {STATUS_LABEL[s]}
               <span className="chip-count">{counts[s]}</span>

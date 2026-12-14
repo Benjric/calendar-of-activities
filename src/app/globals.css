@@ -576,6 +576,13 @@
     stroke-dashoffset: 0;
     animation: coa-tick 0.35s var(--ease-out) 0.05s both;
   }
+  /* Switching off is the reverse: the ring empties, the tick is rubbed out. */
+  .status-chip[aria-checked="false"] .chip-check {
+    animation: coa-unfill 0.35s var(--ease-out) both;
+  }
+  .status-chip[aria-checked="false"] .chip-check path {
+    animation: coa-untick 0.28s var(--ease-out) both;
+  }
 
   .chip-count {
     display: inline-flex;
@@ -945,6 +952,38 @@
     transform: rotate(2deg);
   }
 }
+@keyframes coa-untick {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 16;
+  }
+}
+@keyframes coa-unfill {
+  0% {
+    background: var(--chip-solid);
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.8);
+  }
+  100% {
+    background: transparent;
+    transform: scale(1);
+  }
+}
+/* A calendar item leaving: it shrinks toward where it started and fades. */
+@keyframes coa-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.88) translateY(-3px);
+  }
+}
 @keyframes coa-tick {
   from {
     stroke-dashoffset: 16;
@@ -1063,6 +1102,19 @@ button:disabled {
     text-overflow: clip;
     overflow-wrap: anywhere;
   }
+}
+
+/*
+ * Calendar items of a status that was just switched off play an exit before
+ * the server removes them. `data-hide` on <html> is set by CalendarFilters.
+ * Unlayered, so it beats the entrance animation the bars carry.
+ */
+html[data-hide~="PLANNED"] [data-status="PLANNED"],
+html[data-hide~="CONDUCTED"] [data-status="CONDUCTED"],
+html[data-hide~="RESCHEDULED"] [data-status="RESCHEDULED"] {
+  animation: coa-out 0.3s var(--ease-out) forwards;
+  transform-origin: left center;
+  pointer-events: none;
 }
 
 /* Motion is decoration here, never information: with reduced motion on,

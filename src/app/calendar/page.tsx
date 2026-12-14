@@ -317,6 +317,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
                               scroll={false}
                               aria-label={`${a.title}, ${formatDateRange(a.startDate, a.endDate)}, ${STATUS_LABEL[a.status]}${conflicted ? ", has a recorded conflict" : ""}`}
                               title={`${a.title} · ${formatDateRange(a.startDate, a.endDate)} · ${STATUS_LABEL[a.status]}`}
+                              data-status={a.status}
                               className={`anim-bar flex h-[26px] items-center gap-1.5 px-2 text-[13px] font-semibold transition-[transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-[0_4px_10px_-4px_rgb(15_23_42/0.25)] ${STATUS_BAR[a.status]} ${
                                 seg.continuesLeft ? "rounded-l-none border-l-0" : "rounded-l-[7px]"
                               } ${seg.continuesRight ? "rounded-r-none border-r-0" : "rounded-r-[7px]"} ${
@@ -394,7 +395,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
                     </span>
                     <span aria-hidden="true" className="flex h-1.5 items-center gap-[3px]">
                       {onDay.slice(0, 3).map((a) => (
-                        <span key={a.id} className={`size-1.5 rounded-full ${STATUS_DOT[a.status]}`} />
+                        <span key={a.id} data-status={a.status} className={`size-1.5 rounded-full ${STATUS_DOT[a.status]}`} />
                       ))}
                     </span>
                   </>
@@ -430,6 +431,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
               <Link
                 key={a.id}
                 id={`a-${a.id}`}
+                data-status={a.status}
                 href={selectHref(a.id)}
                 scroll={false}
                 className="surface press anim-up flex scroll-mt-32 flex-col gap-2 p-3.5 target:ring-2 target:ring-primary"
@@ -523,7 +525,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
             ) : (
               <ul className="divide-y divide-[var(--subtle)]">
                 {windowed.map((a) => (
-                  <li key={a.id}>
+                  <li key={a.id} data-status={a.status}>
                     <Link
                       href={selectHref(a.id)}
                       scroll={false}
