@@ -1056,6 +1056,13 @@ button:disabled {
   .stack-rows td[data-label=""] {
     padding-bottom: 0.4rem;
   }
+  /* A card has the room to show a whole title; ellipsis is for tight columns. */
+  .stack-rows .truncate {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Motion is decoration here, never information: with reduced motion on,
