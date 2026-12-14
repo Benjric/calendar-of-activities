@@ -221,10 +221,16 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
     <div className="flex flex-col gap-5">
       {/* Step rail. Each step's bar fills as it is completed: green when clear,
           amber when a collision was continued past, red while one is open. */}
+      <div className="surface anim-up px-4 py-4 sm:px-5 sm:py-[18px]" style={{ animationDelay: "0.05s" }}>
+      {/* A phone has no room for five labels, so it shows the five bars and
+          names only the step you are on. */}
+      <p className="mb-3 text-sm font-bold text-primary sm:hidden">
+        Step {step} of {STEPS.length}
+        <span className="font-semibold text-foreground"> · {STEPS.find((s) => s.n === step)?.label}</span>
+      </p>
       <ol
         aria-label="Booking steps"
-        className="surface anim-up m-0 grid list-none grid-cols-3 gap-x-2 gap-y-4 px-5 py-[18px] sm:grid-cols-5"
-        style={{ animationDelay: "0.05s" }}
+        className="m-0 grid list-none grid-cols-5 gap-x-1.5 p-0 sm:gap-x-2"
       >
         {STEPS.map((s) => {
           const done = s.n < step;
@@ -257,6 +263,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                 type="button"
                 onClick={() => done && setStep(s.n)}
                 disabled={!done}
+                aria-label={`${s.n}. ${s.label}`}
                 className="group flex w-full flex-col gap-2 text-left disabled:cursor-default"
               >
                 <span className="block h-1 overflow-hidden rounded-full bg-border">
@@ -268,7 +275,7 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
                   )}
                   {current && <span className="block h-full bg-primary" />}
                 </span>
-                <span className={`flex items-center gap-2 text-sm ${tone} ${done ? "group-hover:underline" : ""}`}>
+                <span className={`flex items-center gap-2 text-sm max-sm:hidden ${tone} ${done ? "group-hover:underline" : ""}`}>
                   {done && !clash && (
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-4 shrink-0"><path d="M5 12l5 5 9-10" /></svg>
                   )}
@@ -284,10 +291,11 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
           );
         })}
       </ol>
+      </div>
 
-      <div className="flex flex-wrap items-start gap-5">
+      <div className="flex flex-wrap items-start gap-4 sm:gap-5">
         <section
-          className="surface anim-up flex min-w-0 flex-[999_1_560px] flex-col gap-[18px] p-6"
+          className="surface anim-up flex min-w-0 flex-[999_1_560px] flex-col gap-[18px] p-4 sm:p-6"
           style={{ animationDelay: "0.1s" }}
         >
           {/* Keyed by step, so moving between steps slides the new one in. */}
@@ -460,21 +468,21 @@ export function BookingForm({ lookups }: { lookups: Lookups }) {
             </p>
           )}
 
-          <div className="flex justify-between gap-2.5 border-t border-[var(--grid-line)] pt-5">
+          <div className="flex justify-between gap-2.5 border-t border-[var(--grid-line)] pt-4 sm:pt-5">
             {step > 1 ? (
-              <button type="button" onClick={() => setStep((s) => s - 1)} className="btn-ghost">
+              <button type="button" onClick={() => setStep((s) => s - 1)} className="btn-ghost shrink-0">
                 Back
               </button>
             ) : (
-              <span />
+              <span className="hidden sm:block" />
             )}
             {step < LAST_STEP ? (
-              <button type="button" onClick={next} className="btn-primary">
-                Next: {nextLabel}
+              <button type="button" onClick={next} className="btn-primary min-w-0 flex-1 sm:flex-none">
+                <span className="truncate">Next: {nextLabel}</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="arr size-4"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               </button>
             ) : (
-              <button type="button" onClick={submit} disabled={pending || unresolved.length > 0} className="btn-primary">
+              <button type="button" onClick={submit} disabled={pending || unresolved.length > 0} className="btn-primary min-w-0 flex-1 sm:flex-none">
                 {pending && <span aria-hidden="true" className="anim-spin size-4 rounded-full border-2 border-white/35 border-t-white" />}
                 {pending ? "Saving…" : "Save activity"}
               </button>
