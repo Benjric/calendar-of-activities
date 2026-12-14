@@ -232,7 +232,7 @@ export default async function CatchUpPage({ searchParams }: PageProps<"/catch-up
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[980px] table-fixed border-collapse text-left text-sm">
+              <table className="stack-rows w-full min-w-[980px] table-fixed border-collapse text-left text-sm">
                 <colgroup>
                   <col className="w-[24%]" />
                   <col className="w-[150px]" />
@@ -288,7 +288,7 @@ function PlanRow({
         isOverdue ? "shadow-[inset_3px_0_0_var(--status-rescheduled-solid)]" : ""
       }`}
     >
-      <td className="px-5 py-5">
+      <td data-label="" className="px-5 py-5">
         <Link href={`/activities/${r.id}`} className="block text-[15px] font-semibold leading-snug hover:text-primary">
           {r.title}
         </Link>
@@ -303,13 +303,13 @@ function PlanRow({
         )}
       </td>
 
-      <td className="px-5 py-5 text-muted-foreground tabular-nums">
+      <td data-label="First booked" className="px-5 py-5 text-muted-foreground tabular-nums">
         <span className="whitespace-nowrap line-through decoration-[var(--status-rescheduled-border)]">
           {formatDateRange(r.original.start, r.original.end)}
         </span>
       </td>
 
-      <td className="px-5 py-5 tabular-nums">
+      <td data-label="Now" className="px-5 py-5 tabular-nums">
         <span className="block text-[15px] font-semibold whitespace-nowrap">
           {formatDateRange(r.current.start, r.current.end)}
         </span>
@@ -322,7 +322,7 @@ function PlanRow({
         </span>
       </td>
 
-      <td className="px-5 py-5">
+      <td data-label="Slipped" className="px-5 py-5">
         <span className="figure block text-lg leading-tight font-semibold whitespace-nowrap text-[var(--status-rescheduled)]">
           {plural(r.slipDays, "day", "days")}
         </span>
@@ -331,7 +331,7 @@ function PlanRow({
         </span>
       </td>
 
-      <td className="px-5 py-5">
+      <td data-label="Moves" className="px-5 py-5">
         {/* Each move as a step on a rail, so two moves read as two events. */}
         <ol className="flex flex-col">
           {r.moves.map((m, i) => {

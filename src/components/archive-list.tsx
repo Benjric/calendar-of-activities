@@ -102,7 +102,7 @@ export function ArchiveList({
             {shown.length} {shown.length === 1 ? "activity" : "activities"}
           </span>
 
-          <label className="flex h-9 w-[260px] items-center gap-2 rounded-lg border border-[var(--input)] bg-card px-2.5 focus-within:border-primary">
+          <label className="flex h-9 w-full items-center sm:w-[260px] gap-2 rounded-lg border border-[var(--input)] bg-card px-2.5 focus-within:border-primary">
             <span className="sr-only">Search the archive</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-4 shrink-0 text-muted-foreground">
               <circle cx="11" cy="11" r="7" />
@@ -124,7 +124,7 @@ export function ArchiveList({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] table-fixed border-collapse text-left text-sm">
+            <table className="stack-rows w-full min-w-[920px] table-fixed border-collapse text-left text-sm">
               <colgroup>
                 <col className="w-[26%]" />
                 <col className="w-[190px]" />
@@ -147,7 +147,7 @@ export function ArchiveList({
                     key={a.id}
                     className="border-b border-[var(--meter-track)] align-top transition-colors last:border-b-0 hover:bg-[var(--weekend-bg)]"
                   >
-                    <td className="px-5 py-5">
+                    <td data-label="" className="px-5 py-5">
                       <Link href={`/activities/${a.id}`} className="block text-[15px] font-semibold leading-snug hover:text-primary">
                         {a.title}
                       </Link>
@@ -157,16 +157,16 @@ export function ArchiveList({
                       </span>
                     </td>
 
-                    <td className="px-5 py-5 tabular-nums">
+                    <td data-label="Scheduled" className="px-5 py-5 tabular-nums">
                       <span className="block whitespace-nowrap">{a.dates}</span>
                       {a.venue && <span className="mt-1 block truncate text-[13px] text-muted-foreground">{a.venue}</span>}
                     </td>
 
-                    <td className="px-5 py-5 leading-relaxed text-[var(--body-muted)]">
+                    <td data-label="Reason" className="px-5 py-5 leading-relaxed text-[var(--body-muted)]">
                       {a.reason ? `“${a.reason}”` : <span className="text-muted-foreground">No reason recorded</span>}
                     </td>
 
-                    <td className="px-5 py-5">
+                    <td data-label="Dropped" className="px-5 py-5">
                       <span className="block whitespace-nowrap tabular-nums">{a.dropped ?? "—"}</span>
                       <span className="mt-1 block truncate text-[13px] text-muted-foreground" title={a.by ?? undefined}>
                         {a.by ?? "no user recorded"}
@@ -174,7 +174,7 @@ export function ArchiveList({
                     </td>
 
                     {canRestore && (
-                      <td className="px-5 py-5 text-right">
+                      <td data-label="" className="px-5 py-5 text-left sm:text-right">
                         <button
                           type="button"
                           onClick={() => restore(a)}

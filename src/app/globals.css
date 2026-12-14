@@ -949,6 +949,65 @@
   }
 }
 
+/*
+ * Tables on a phone. A five or six column table either scrolls sideways or
+ * squeezes its text into slivers, so below 640px each row becomes a card:
+ * the header row is hidden and every cell shows its own label, taken from
+ * its data-label. A cell with data-label="" is the row title and shows no
+ * label; cells without the attribute (editor rows) just stack full width.
+ * Unlayered, so it outranks the width and padding utilities on the table.
+ */
+@media (max-width: 639px) {
+  table.stack-rows {
+    min-width: 0;
+    table-layout: auto;
+  }
+  .stack-rows colgroup,
+  .stack-rows thead {
+    display: none;
+  }
+  .stack-rows,
+  .stack-rows tbody,
+  .stack-rows tr,
+  .stack-rows td {
+    display: block;
+    width: 100%;
+  }
+  .stack-rows tr {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--grid-line);
+  }
+  .stack-rows tr:last-child {
+    border-bottom: 0;
+  }
+  .stack-rows td {
+    padding: 0.3rem 0;
+    min-width: 0;
+    text-align: left;
+  }
+  .stack-rows td[data-label]:not([data-label=""]) {
+    display: grid;
+    grid-template-columns: 6.25rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: baseline;
+  }
+  .stack-rows td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    grid-column: 1;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .stack-rows td[data-label]:not([data-label=""]) > * {
+    grid-column: 2;
+  }
+  .stack-rows td[data-label=""] {
+    padding-bottom: 0.4rem;
+  }
+}
+
 /* Motion is decoration here, never information: with reduced motion on,
    everything simply appears in its final state. */
 @media (prefers-reduced-motion: reduce) {

@@ -230,7 +230,7 @@ export default async function ConflictsPage({ searchParams }: PageProps<"/confli
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] table-fixed border-collapse text-left text-sm">
+              <table className="stack-rows w-full min-w-[900px] table-fixed border-collapse text-left text-sm">
                 <colgroup>
                   <col className="w-[140px]" />
                   <col />
@@ -308,7 +308,7 @@ function TableRow({ row, today }: { row: Row; today: Date }) {
         live ? "shadow-[inset_3px_0_0_var(--conflict)]" : ""
       }`}
     >
-      <td className="px-4 py-3">
+      <td data-label="Status" className="px-4 py-3">
         <span className={`inline-flex h-6 items-center rounded-md border px-2 text-xs font-bold whitespace-nowrap ${pill.cls}`}>
           {pill.label}
         </span>
@@ -322,7 +322,7 @@ function TableRow({ row, today }: { row: Row; today: Date }) {
         )}
       </td>
 
-      <td className="px-4 py-3">
+      <td data-label="Activity" className="px-4 py-3">
         <Link href={`/activities/${a.id}`} className="block truncate font-semibold hover:text-primary" title={a.title}>
           {a.title}
         </Link>
@@ -331,16 +331,16 @@ function TableRow({ row, today }: { row: Row; today: Date }) {
         </span>
       </td>
 
-      <td className="px-4 py-3 tabular-nums">
+      <td data-label="Dates" className="px-4 py-3 tabular-nums">
         <span className="block whitespace-nowrap">{formatDateRange(a.startDate, a.endDate)}</span>
         <span className={`block text-xs ${live ? "font-semibold text-[var(--conflict-text)]" : "text-muted-foreground"}`}>
           {whenLabel(a, today)}
         </span>
       </td>
 
-      <td className="px-4 py-3 text-[var(--body-muted)]">{KIND_LABEL[o.kind]}</td>
+      <td data-label="Type" className="px-4 py-3 text-[var(--body-muted)]">{KIND_LABEL[o.kind]}</td>
 
-      <td className="px-4 py-3">
+      <td data-label="Collided with" className="px-4 py-3">
         {o.collisions.length > 0 ? (
           <ul className="flex flex-col gap-1.5">
             {o.collisions.map((c, i) => (
@@ -355,7 +355,7 @@ function TableRow({ row, today }: { row: Row; today: Date }) {
         )}
       </td>
 
-      <td className="px-4 py-3">
+      <td data-label="Accepted" className="px-4 py-3">
         <span className="block whitespace-nowrap tabular-nums">{formatDate(o.acceptedAt)}</span>
         <span className="block truncate text-xs text-muted-foreground" title={o.acceptedBy ?? undefined}>
           {o.acceptedBy ?? "no user recorded"}

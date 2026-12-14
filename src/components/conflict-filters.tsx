@@ -50,7 +50,7 @@ export function ConflictFilters({
           e.preventDefault();
           go({ q: text });
         }}
-        className="flex h-9 w-[230px] items-center gap-2 rounded-lg border border-[var(--input)] bg-card px-2.5 focus-within:border-primary"
+        className="flex h-9 w-full items-center sm:w-[230px] gap-2 rounded-lg border border-[var(--input)] bg-card px-2.5 focus-within:border-primary"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-4 shrink-0 text-muted-foreground">
           <circle cx="11" cy="11" r="7" />

@@ -40,7 +40,7 @@ export default async function RegisterPage() {
         <EmptyState />
       ) : (
         <div className="surface anim-up overflow-x-auto" style={{ animationDelay: "0.05s" }}>
-          <table className="w-full min-w-[680px] text-sm">
+          <table className="stack-rows w-full min-w-[680px] text-sm">
             <thead className="bg-[var(--header-bg)]">
               <tr className="border-b border-[var(--grid-line)] text-left">
                 {["Activity", "Dates", "Division", "Venue", "Physical", "Status"].map((h) => (
@@ -55,7 +55,7 @@ export default async function RegisterPage() {
                 const v = computeActivityVariance(a);
                 return (
                   <tr key={a.id} className="transition-colors hover:bg-[var(--header-bg)]">
-                    <td className="px-3 py-2.5">
+                    <td data-label="" className="px-3 py-2.5">
                       <Link href={`/activities/${a.id}`} className="font-medium hover:text-primary hover:underline">
                         {a.title}
                       </Link>
@@ -63,14 +63,14 @@ export default async function RegisterPage() {
                         <span title="Booked over a recorded conflict" className="ml-1.5 text-[var(--conflict)]">!</span>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 font-mono whitespace-nowrap text-muted-foreground tabular-nums">
+                    <td data-label="Dates" className="px-3 py-2.5 font-mono whitespace-nowrap text-muted-foreground tabular-nums">
                       {formatDateRange(a.startDate, a.endDate)}
                     </td>
-                    <td className="px-3 py-2.5 text-muted-foreground">
+                    <td data-label="Division" className="px-3 py-2.5 text-muted-foreground">
                       {a.leadDivision?.acronym ?? a.leadDivision?.name ?? "—"}
                     </td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{a.venue?.name ?? "—"}</td>
-                    <td className="px-3 py-2.5 font-mono whitespace-nowrap tabular-nums">
+                    <td data-label="Venue" className="px-3 py-2.5 text-muted-foreground">{a.venue?.name ?? "—"}</td>
+                    <td data-label="Physical" className="px-3 py-2.5 font-mono whitespace-nowrap tabular-nums">
                       {v.physical ? (
                         <span className={OUTCOME_STYLE[v.physical.outcome]}>
                           <span aria-hidden="true">{OUTCOME_MARK[v.physical.outcome]}</span>{" "}
@@ -82,7 +82,7 @@ export default async function RegisterPage() {
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2.5"><StatusBadge status={a.status} /></td>
+                    <td data-label="Status" className="px-3 py-2.5"><StatusBadge status={a.status} /></td>
                   </tr>
                 );
               })}

@@ -406,7 +406,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
       )}
 
       <div className="surface overflow-x-auto">
-        <table className="w-full min-w-[820px] text-sm">
+        <table className="stack-rows w-full min-w-[820px] text-sm">
           <thead>
             <tr className="border-b border-[var(--grid-line)] text-left">
               {["Name", "Email", "Role", "Division", "Employee record", "Status", ""].map(
@@ -437,7 +437,7 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                       a.isActive ? "" : "opacity-60"
                     }`}
                   >
-                    <td className="px-3 py-2.5 font-medium">
+                    <td data-label="" className="px-3 py-2.5 font-medium">
                       {a.name ?? "—"}
                       {isSelf && (
                         <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
@@ -445,10 +445,10 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-[13px] text-muted-foreground">
+                    <td data-label="Email" className="px-3 py-2.5 font-mono text-[13px] text-muted-foreground">
                       {a.email}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td data-label="Role" className="px-3 py-2.5">
                       <span
                         title={ROLE_DESCRIPTION[a.role]}
                         className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${ROLE_STYLE[a.role]}`}
@@ -456,13 +456,13 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                         {ROLE_LABEL[a.role]}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-muted-foreground">
+                    <td data-label="Division" className="px-3 py-2.5 text-muted-foreground">
                       {a.divisionLabel ?? "—"}
                     </td>
-                    <td className="px-3 py-2.5 text-muted-foreground">
+                    <td data-label="Employee" className="px-3 py-2.5 text-muted-foreground">
                       {a.personLabel ?? "—"}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td data-label="Status" className="px-3 py-2.5">
                       <span
                         className={`inline-flex items-center gap-1.5 text-[13px] ${
                           a.isActive
@@ -481,8 +481,8 @@ export function AccountManager({ accounts, signups, lookups, currentUserId }: Pr
                         {a.isActive ? "Active" : "Deactivated"}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                    <td data-label="" className="px-3 py-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:justify-end sm:whitespace-nowrap">
                         <RowButton onClick={() => openEdit(a)} disabled={pending}>
                           Edit
                         </RowButton>
