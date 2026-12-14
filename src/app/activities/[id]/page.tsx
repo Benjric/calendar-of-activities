@@ -5,7 +5,6 @@ import { AttachmentList } from "@/components/attachment-list";
 import { BookedToast } from "@/components/booked-toast";
 import { StatusActions } from "@/components/status-actions";
 import { StatusBadge } from "@/components/status-badge";
-import { NarrativeBlock, VarianceReadout } from "@/components/variance-readout";
 import {
   dayCount,
   formatDate,
@@ -16,7 +15,6 @@ import {
 } from "@/lib/format";
 import { canManageActivities, requireUser } from "@/lib/authz";
 import { getActivity } from "@/lib/queries";
-import { computeActivityVariance } from "@/lib/variance";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +41,6 @@ export default async function ActivityPage({
   const activity = await getActivity(id);
   if (!activity) notFound();
 
-  const variance = computeActivityVariance(activity);
   const days = dayCount(activity.startDate, activity.endDate);
   const conducted = activity.status === "CONDUCTED";
 
@@ -225,31 +222,13 @@ export default async function ActivityPage({
 
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-4">
-          {/* Reporting figures are management data, not calendar data. A
-              conducted activity shows just its details here: the physical
-              readout and the Completion Report / MOV list are not wanted. */}
-          {canManage && !conducted ? (
-            <VarianceReadout
-              label="Physical"
-              subtitle={activity.performanceIndicator ?? "Physical target"}
-              variance={variance.physical}
-              delay={0.05}
-            >
-              <NarrativeBlock
-                variance={variance.physical}
-                notablePractice={activity.physicalNotablePractice}
-                justification={activity.physicalJustification}
-              />
-            </VarianceReadout>
-          ) : (
-            <div className="anim-up" style={{ animationDelay: "0.05s" }}>
-              {details}
-            </div>
-          )}
+          <div className="anim-up" style={{ animationDelay: "0.05s" }}>
+            {details}
+          </div>
 
-          {conducted && participantsCard}
+          {participantsCard}
 
-          {conducted && historyCard}
+          {historyCard}
 
           {activity.reschedules.length > 0 && (
             <section
@@ -313,11 +292,6 @@ export default async function ActivityPage({
             </div>
           )}
 
-          {canManage && !conducted && details}
-
-          {!conducted && participantsCard}
-
-          {!conducted && historyCard}
         </aside>
       </div>
     </div>
